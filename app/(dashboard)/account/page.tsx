@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireUser } from "@/lib/auth";
 import { getSupabaseServerClient } from "@/lib/supabase";
-import { addToWatchlist, removeFromWatchlist, saveProfile } from "./actions";
+import { addToWatchlist, removeFromWatchlist, reviewAccount, saveProfile } from "./actions";
 
 export const instant = false;
 
@@ -11,7 +11,25 @@ const MESSAGES: Record<string, string> = {
   unknown: "هذا الرمز غير موجود في قائمة الأسهم المتاحة.",
   save: "تعذّر حفظ التغيير. حاول مرة أخرى.",
   config: "إعدادات الخادم غير مكتملة.",
+  forbidden: "ليست لديك صلاحية لهذا الإجراء.",
+  review: "تعذّر تنفيذ القرار على الحساب. حاول مرة أخرى.",
 };
+
+type AccountRow = {
+  id: string;
+  email: string | null;
+  display_name: string | null;
+  status: "pending" | "approved" | "blocked";
+  created_at: string;
+};
+
+const STATUS_LABEL: Record<AccountRow["status"], string> = {
+  pending: "قيد المراجعة",
+  approved: "معتمد",
+  blocked: "محظور",
+};
+
+const createdFormat = new Intl.DateTimeFormat("ar-EG", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Cairo" });
 
 type WatchRow = { ticker: string };
 type StockRow = { symbol: string; name: string };
@@ -19,10 +37,10 @@ type StockRow = { symbol: string; name: string };
 export default async function AccountPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; saved?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string; reviewed?: string }>;
 }) {
   const user = await requireUser();
-  const { error, saved } = await searchParams;
+  const { error, saved, reviewed } = await searchParams;
   const supabase = await getSupabaseServerClient();
   if (!supabase) throw new Error("Supabase is not configured");
 
@@ -37,6 +55,22 @@ export default async function AccountPage({
   if (profileResult.error || watchResult.error) {
     throw new Error(`Account read failed: ${profileResult.error?.message ?? watchResult.error?.message}`);
   }
+
+  let accounts: AccountRow[] = [];
+  if (user.canReview) {
+    const accountsResult = await supabase
+      .from("profiles")
+      .select("id,email,display_name,status,created_at")
+      .eq("is_admin", false)
+      .neq("id", user.id)
+      .order("created_at", { ascending: false });
+    if (accountsResult.error) throw new Error(`Accounts read failed: ${accountsResult.error.message}`);
+    accounts = ((accountsResult.data as AccountRow[] | null) ?? []).filter(
+      (account) => !account.email?.endsWith("@egx-smart-trader.invalid"),
+    );
+  }
+  const order = { pending: 0, approved: 1, blocked: 2 } as const;
+  accounts.sort((a, b) => order[a.status] - order[b.status]);
 
   const tickers = ((watchResult.data as WatchRow[] | null) ?? []).map((row) => row.ticker);
   const namesResult = tickers.length
@@ -74,6 +108,11 @@ export default async function AccountPage({
 
         {message && (
           <p className="mb-6 rounded-lg border border-down/30 bg-down-soft p-3 text-sm text-down" role="alert">{message}</p>
+        )}
+        {reviewed && (
+          <p className="mb-6 rounded-lg border border-up/30 bg-up-soft p-3 text-sm text-up" role="status">
+            {reviewed === "approved" ? "تمت الموافقة على الحساب." : "تم حظر الحساب."}
+          </p>
         )}
         {saved === "1" && (
           <p className="mb-6 rounded-lg border border-up/30 bg-up-soft p-3 text-sm text-up" role="status">تم حفظ التغييرات.</p>
@@ -169,6 +208,61 @@ export default async function AccountPage({
             )}
           </section>
         </div>
+
+        {user.canReview && (
+          <section id="accounts" className="card mt-6 overflow-hidden scroll-mt-24">
+            <div className="flex items-center justify-between gap-3 border-b border-line p-6">
+              <div>
+                <p className="text-sm font-semibold text-brand">{user.isAdmin ? "للمسؤول فقط" : "صلاحية القبول"}</p>
+                <h2 className="mt-1 text-xl font-bold">{user.isAdmin ? "إدارة الحسابات" : "حسابات تنتظر الموافقة"}</h2>
+              </div>
+              <span className="rounded-lg border border-line px-3 py-1 text-xs text-muted">
+                {accounts.filter((account) => account.status === "pending").length} بانتظار الموافقة
+              </span>
+            </div>
+            {accounts.length === 0 ? (
+              <p className="p-10 text-center text-sm text-muted">{user.isAdmin ? "لا توجد حسابات أخرى حتى الآن." : "لا توجد حسابات تنتظر الموافقة الآن."}</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {accounts.map((account) => (
+                  <li key={account.id} className="flex flex-wrap items-center justify-between gap-4 px-6 py-4">
+                    <div className="min-w-0">
+                      <p className="font-semibold">{account.display_name ?? "—"}</p>
+                      <p className="mt-0.5 truncate text-xs text-muted" dir="ltr">{account.email ?? "—"}</p>
+                      <p className="mt-1 text-xs text-muted">سجّل في {createdFormat.format(new Date(account.created_at))}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`rounded-lg px-3 py-1.5 text-xs font-semibold ${
+                          account.status === "approved"
+                            ? "bg-up-soft text-up"
+                            : account.status === "blocked"
+                              ? "bg-down-soft text-down"
+                              : "bg-warn-soft text-warn"
+                        }`}
+                      >
+                        {STATUS_LABEL[account.status]}
+                      </span>
+                      <form action={reviewAccount} className="flex gap-2">
+                        <input type="hidden" name="account_id" value={account.id} />
+                        {account.status !== "approved" && (user.isAdmin || account.status === "pending") && (
+                          <button type="submit" name="decision" value="approved" className="btn-primary !px-4 !py-1.5 text-sm">
+                            {account.status === "blocked" ? "إلغاء الحظر" : "موافقة"}
+                          </button>
+                        )}
+                        {user.isAdmin && account.status !== "blocked" && (
+                          <button type="submit" name="decision" value="blocked" className="btn-quiet !px-4 !py-1.5 text-sm text-down">
+                            {account.status === "pending" ? "رفض" : "حظر"}
+                          </button>
+                        )}
+                      </form>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );
