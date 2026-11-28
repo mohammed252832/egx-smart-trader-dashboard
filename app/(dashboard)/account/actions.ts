@@ -71,3 +71,25 @@ export async function removeFromWatchlist(formData: FormData) {
   revalidatePath("/account");
   redirect("/account");
 }
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Admin only (also enforced inside the database function). */
+export async function reviewAccount(formData: FormData) {
+  const user = await requireUser();
+  if (!user.isAdmin) redirect("/account?error=forbidden");
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) redirect("/account?error=config");
+
+  const targetId = String(formData.get("account_id") ?? "");
+  const decision = String(formData.get("decision") ?? "");
+  if (!UUID_PATTERN.test(targetId) || (decision !== "approved" && decision !== "blocked")) {
+    redirect("/account?error=review");
+  }
+
+  const { error } = await supabase.rpc("review_account", { target_id: targetId, new_status: decision });
+  if (error) redirect("/account?error=review");
+
+  revalidatePath("/account");
+  redirect(`/account?reviewed=${decision}#accounts`);
+}

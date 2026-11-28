@@ -163,4 +163,7 @@ export type DataNotice = {
   body: string;
   /** Raw technical text (provider errors), shown collapsed. */
   details?: string;
+  /** Optional in-app link shown under the notice. */
+  href?: string;
+  hrefLabel?: string;
 };

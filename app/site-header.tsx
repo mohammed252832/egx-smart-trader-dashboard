@@ -130,6 +130,11 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
                     >
                       <p className="font-bold">{notice.title}</p>
                       <p className="mt-1">{notice.body}</p>
+                      {notice.href && (
+                        <Link href={notice.href} className="mt-2 inline-block text-xs font-bold underline underline-offset-2">
+                          {notice.hrefLabel ?? "فتح"}
+                        </Link>
+                      )}
                       {notice.details && (
                         <details className="mt-2">
                           <summary className="cursor-pointer text-xs font-semibold underline-offset-2 hover:underline">التفاصيل التقنية</summary>
