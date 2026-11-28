@@ -74,10 +74,13 @@ export async function removeFromWatchlist(formData: FormData) {
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Admin only (also enforced inside the database function). */
+/**
+ * Admins can approve, block and unblock. Reviewers can only approve pending accounts.
+ * The database function enforces the same rules.
+ */
 export async function reviewAccount(formData: FormData) {
   const user = await requireUser();
-  if (!user.isAdmin) redirect("/account?error=forbidden");
+  if (!user.canReview) redirect("/account?error=forbidden");
   const supabase = await getSupabaseServerClient();
   if (!supabase) redirect("/account?error=config");
 
@@ -86,6 +89,8 @@ export async function reviewAccount(formData: FormData) {
   if (!UUID_PATTERN.test(targetId) || (decision !== "approved" && decision !== "blocked")) {
     redirect("/account?error=review");
   }
+
+  if (decision === "blocked" && !user.isAdmin) redirect("/account?error=forbidden");
 
   const { error } = await supabase.rpc("review_account", { target_id: targetId, new_status: decision });
   if (error) redirect("/account?error=review");

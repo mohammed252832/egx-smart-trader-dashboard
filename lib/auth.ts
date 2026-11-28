@@ -12,6 +12,8 @@ export type AppUser = {
   displayName: string;
   status: AccountStatus;
   isAdmin: boolean;
+  /** Admin, or an account allowed to approve pending sign-ups (but not to block anyone). */
+  canReview: boolean;
 };
 
 function toStatus(value: unknown): AccountStatus {
@@ -29,7 +31,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
   const email = data.user.email?.trim().toLowerCase() ?? "";
   const { data: profile } = await supabase
     .from("profiles")
-    .select("display_name,status,is_admin")
+    .select("display_name,status,is_admin,can_approve")
     .eq("id", data.user.id)
     .maybeSingle();
 
@@ -40,6 +42,7 @@ export const getCurrentUser = cache(async (): Promise<AppUser | null> => {
     displayName: (profile?.display_name as string | null | undefined)?.trim() || fallbackName,
     status: toStatus(profile?.status),
     isAdmin: profile?.is_admin === true,
+    canReview: profile?.is_admin === true || profile?.can_approve === true,
   };
 });
 

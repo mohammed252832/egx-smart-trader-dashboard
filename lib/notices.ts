@@ -32,8 +32,8 @@ async function getPendingAccountNotice(): Promise<DataNotice | null> {
   }
 }
 
-export const getNotices = cache(async (isAdmin: boolean): Promise<DataNotice[]> => {
-  const pending = isAdmin ? await getPendingAccountNotice() : null;
+export const getNotices = cache(async (canReview: boolean): Promise<DataNotice[]> => {
+  const pending = canReview ? await getPendingAccountNotice() : null;
   const data = await getDataNotices();
   return pending ? [pending, ...data] : data;
 });

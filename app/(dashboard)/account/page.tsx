@@ -11,7 +11,7 @@ const MESSAGES: Record<string, string> = {
   unknown: "هذا الرمز غير موجود في قائمة الأسهم المتاحة.",
   save: "تعذّر حفظ التغيير. حاول مرة أخرى.",
   config: "إعدادات الخادم غير مكتملة.",
-  forbidden: "هذه الصفحة للمسؤول فقط.",
+  forbidden: "ليست لديك صلاحية لهذا الإجراء.",
   review: "تعذّر تنفيذ القرار على الحساب. حاول مرة أخرى.",
 };
 
@@ -57,11 +57,12 @@ export default async function AccountPage({
   }
 
   let accounts: AccountRow[] = [];
-  if (user.isAdmin) {
+  if (user.canReview) {
     const accountsResult = await supabase
       .from("profiles")
       .select("id,email,display_name,status,created_at")
       .eq("is_admin", false)
+      .neq("id", user.id)
       .order("created_at", { ascending: false });
     if (accountsResult.error) throw new Error(`Accounts read failed: ${accountsResult.error.message}`);
     accounts = ((accountsResult.data as AccountRow[] | null) ?? []).filter(
@@ -208,19 +209,19 @@ export default async function AccountPage({
           </section>
         </div>
 
-        {user.isAdmin && (
+        {user.canReview && (
           <section id="accounts" className="card mt-6 overflow-hidden scroll-mt-24">
             <div className="flex items-center justify-between gap-3 border-b border-line p-6">
               <div>
-                <p className="text-sm font-semibold text-brand">للمسؤول فقط</p>
-                <h2 className="mt-1 text-xl font-bold">إدارة الحسابات</h2>
+                <p className="text-sm font-semibold text-brand">{user.isAdmin ? "للمسؤول فقط" : "صلاحية القبول"}</p>
+                <h2 className="mt-1 text-xl font-bold">{user.isAdmin ? "إدارة الحسابات" : "حسابات تنتظر الموافقة"}</h2>
               </div>
               <span className="rounded-lg border border-line px-3 py-1 text-xs text-muted">
                 {accounts.filter((account) => account.status === "pending").length} بانتظار الموافقة
               </span>
             </div>
             {accounts.length === 0 ? (
-              <p className="p-10 text-center text-sm text-muted">لا توجد حسابات أخرى حتى الآن.</p>
+              <p className="p-10 text-center text-sm text-muted">{user.isAdmin ? "لا توجد حسابات أخرى حتى الآن." : "لا توجد حسابات تنتظر الموافقة الآن."}</p>
             ) : (
               <ul className="divide-y divide-line">
                 {accounts.map((account) => (
@@ -244,12 +245,12 @@ export default async function AccountPage({
                       </span>
                       <form action={reviewAccount} className="flex gap-2">
                         <input type="hidden" name="account_id" value={account.id} />
-                        {account.status !== "approved" && (
+                        {account.status !== "approved" && (user.isAdmin || account.status === "pending") && (
                           <button type="submit" name="decision" value="approved" className="btn-primary !px-4 !py-1.5 text-sm">
                             {account.status === "blocked" ? "إلغاء الحظر" : "موافقة"}
                           </button>
                         )}
-                        {account.status !== "blocked" && (
+                        {user.isAdmin && account.status !== "blocked" && (
                           <button type="submit" name="decision" value="blocked" className="btn-quiet !px-4 !py-1.5 text-sm text-down">
                             {account.status === "pending" ? "رفض" : "حظر"}
                           </button>
