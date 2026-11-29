@@ -307,7 +307,7 @@ export default async function Page() {
               <MarketStateChart points={insights.marketState} />
               <p className="mt-3 flex flex-wrap gap-5 text-xs text-muted">
                 <span className="flex items-center gap-2"><i className="h-0.5 w-6 bg-brand" /> المؤشر</span>
-                <span className="flex items-center gap-2"><i className="h-0.5 w-6 border-t-2 border-dashed border-[#b7791f]" /> متوسط 20 جلسة</span>
+                <span className="flex items-center gap-2"><i className="h-0.5 w-6 border-t-2 border-dashed border-warn" /> متوسط 20 جلسة</span>
               </p>
               {latestState && latestState.symbols < 60 && (
                 <p className="mt-3 rounded-lg bg-warn-soft p-3 text-xs leading-6 text-warn">

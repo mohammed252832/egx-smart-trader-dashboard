@@ -1,11 +1,17 @@
-import type { Metadata } from "next";
-import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans_Arabic, Readex_Pro } from "next/font/google";
 import "./globals.css";
 
-const plex = IBM_Plex_Sans_Arabic({
-  variable: "--font-plex",
+const body = IBM_Plex_Sans_Arabic({
+  variable: "--font-body",
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700"],
+});
+
+const display = Readex_Pro({
+  variable: "--font-display",
+  subsets: ["arabic", "latin"],
+  weight: ["500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -13,9 +19,13 @@ export const metadata: Metadata = {
   description: "تحليل أسهم EGX وترتيب أفضل فرص التداول قصيرة الأجل.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#0a1220",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ar" dir="rtl" className={`${plex.variable} h-full antialiased`}>
+    <html lang="ar" dir="rtl" className={`${body.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

@@ -1,44 +1,66 @@
 @import "tailwindcss";
 
+/*
+ * EGX Smart Trader: dark "trading desk" palette.
+ * Navy surfaces, with blue / green / amber as the three signal colours.
+ * The tri-colour hairline (blue → green → amber) is the brand signature.
+ */
 :root {
-  color-scheme: light;
-  --page: #f3faf7;
-  --card: #fcfffe;
-  --line: #cfdfdb;
-  --ink: #151c1f;
-  --muted: #5d6f69;
-  --brand: #006844;
+  color-scheme: dark;
+  --page: #0a1220;
+  --card: #101b2b;
+  --raised: #14243a;
+  --line: #20344c;
+  --ink: #e9f1fb;
+  --muted: #8da4bc;
+  --brand: #4da3ff;
+  --brand-solid: #1d74d8;
   --brand-ink: #ffffff;
-  --brand-soft: #e3f2ec;
-  --up: #0a7a4f;
-  --up-soft: #e3f4ec;
-  --down: #c43d2f;
-  --down-soft: #fdeceb;
-  --warn: #8a6100;
-  --warn-soft: #fff6dd;
+  --brand-soft: rgb(46 145 245 / 0.13);
+  --cyan: #2bb9f2;
+  --up: #34d399;
+  --up-soft: rgb(43 189 133 / 0.14);
+  --down: #ff7b7b;
+  --down-soft: rgb(255 107 107 / 0.13);
+  --warn: #f3b83a;
+  --warn-soft: rgb(240 180 41 / 0.13);
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-card: var(--card);
+  --color-raised: var(--raised);
   --color-line: var(--line);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-brand: var(--brand);
+  --color-brand-solid: var(--brand-solid);
   --color-brand-soft: var(--brand-soft);
+  --color-cyan: var(--cyan);
   --color-up: var(--up);
   --color-up-soft: var(--up-soft);
   --color-down: var(--down);
   --color-down-soft: var(--down-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --font-sans: var(--font-plex), system-ui, sans-serif;
+  --font-sans: var(--font-body), system-ui, sans-serif;
+  --font-display: var(--font-display), var(--font-body), system-ui, sans-serif;
 }
 
 body {
   background: var(--page);
   color: var(--ink);
-  font-family: var(--font-plex), system-ui, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+}
+
+::selection {
+  background: rgb(77 163 255 / 0.35);
 }
 
 :focus-visible {
@@ -46,26 +68,51 @@ body {
   outline-offset: 2px;
 }
 
+/* ---------- surfaces ---------- */
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 14px;
 }
 
+.card-raised {
+  background: var(--raised);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+/* Brand signature: blue → green → amber hairline */
+.hairline {
+  height: 2px;
+  background: linear-gradient(90deg, #2e91f5, #2bbd85 55%, #f3b83a);
+}
+
+/* Ambient glow + faint candlestick ticks behind heroes */
+.brand-backdrop {
+  background-image:
+    radial-gradient(55% 60% at 85% 0%, rgb(46 145 245 / 0.2), transparent 70%),
+    radial-gradient(40% 50% at 8% 8%, rgb(43 189 133 / 0.11), transparent 70%),
+    repeating-linear-gradient(90deg, rgb(141 164 188 / 0.05) 0 1px, transparent 1px 44px);
+}
+
+/* ---------- controls ---------- */
 .btn-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
   border-radius: 10px;
-  background: var(--brand);
+  background: var(--brand-solid);
   color: var(--brand-ink);
   padding: 0.75rem 1.25rem;
   font-weight: 700;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, transform 0.15s;
 }
 .btn-primary:hover {
-  background: #00553a;
+  background: #2a85ee;
+}
+.btn-primary:active {
+  transform: translateY(1px);
 }
 
 .btn-quiet {
@@ -79,27 +126,56 @@ body {
   color: var(--ink);
   padding: 0.6rem 1rem;
   font-weight: 600;
-  transition: background-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s;
 }
 .btn-quiet:hover {
-  background: var(--brand-soft);
+  background: var(--raised);
+  border-color: #2c4766;
 }
 
 .field {
   width: 100%;
   border-radius: 10px;
   border: 1px solid var(--line);
-  background: var(--card);
+  background: #0b1626;
   padding: 0.75rem 1rem;
   color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
 }
 .field::placeholder {
-  color: #93a39e;
+  color: #5d758f;
 }
 .field:focus {
   border-color: var(--brand);
   outline: none;
-  box-shadow: 0 0 0 3px rgb(0 104 68 / 0.12);
+  box-shadow: 0 0 0 3px rgb(77 163 255 / 0.18);
+}
+
+/* Segmented control: <div class="seg"><button aria-pressed>..</button></div> */
+.seg {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: #0b1626;
+  padding: 4px;
+}
+.seg button {
+  border-radius: 9px;
+  padding: 0.55rem 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 0.15s, color 0.15s;
+}
+.seg button:hover {
+  color: var(--ink);
+}
+.seg button[aria-pressed="true"] {
+  background: var(--brand-solid);
+  color: #fff;
 }
 
 /* Switch built from a checkbox: <label class="switch"><input type="checkbox" /><span /></label> */
@@ -138,7 +214,7 @@ body {
   transition: transform 0.15s;
 }
 .switch input:checked + span {
-  background: var(--brand);
+  background: var(--brand-solid);
 }
 .switch input:checked + span::after {
   transform: translateX(-1.25rem);
@@ -148,8 +224,22 @@ body {
   outline-offset: 2px;
 }
 
+/* Loading skeleton */
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+.skeleton {
+  border-radius: 12px;
+  background: linear-gradient(90deg, var(--card) 25%, var(--raised) 50%, var(--card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

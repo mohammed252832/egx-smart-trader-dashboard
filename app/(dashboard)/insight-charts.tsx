@@ -1,3 +1,4 @@
+import { palette } from "@/lib/palette";
 import type { LiquidityDay, MarketStatePoint } from "@/lib/types";
 
 const number = new Intl.NumberFormat("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -50,17 +51,17 @@ export function MarketStateChart({ points }: { points: MarketStatePoint[] }) {
           const value = min + ((max - min) * step) / 3;
           return (
             <g key={step}>
-              <line x1={pad.left} x2={width - pad.right} y1={y(value)} y2={y(value)} stroke="#cfdfdb" strokeWidth="1" />
-              <text x={pad.left - 8} y={y(value) + 4} textAnchor="end" fill="#5d6f69" fontSize="11">{number.format(value)}</text>
+              <line x1={pad.left} x2={width - pad.right} y1={y(value)} y2={y(value)} stroke={palette.grid} strokeWidth="1" />
+              <text x={pad.left - 8} y={y(value) + 4} textAnchor="end" fill={palette.axis} fontSize="11">{number.format(value)}</text>
             </g>
           );
         })}
-        {avgLine && <path d={avgLine} fill="none" stroke="#b7791f" strokeWidth="2" strokeDasharray="6 5" />}
-        <path d={line} fill="none" stroke="#006844" strokeWidth="2.5" strokeLinejoin="round" />
-        <circle cx={x(data.length - 1)} cy={y(last.index_value)} r="5" fill="#006844" stroke="#fcfffe" strokeWidth="2" />
+        {avgLine && <path d={avgLine} fill="none" stroke={palette.warn} strokeWidth="2" strokeDasharray="6 5" />}
+        <path d={line} fill="none" stroke={palette.brand} strokeWidth="2.5" strokeLinejoin="round" />
+        <circle cx={x(data.length - 1)} cy={y(last.index_value)} r="5" fill={palette.brand} stroke={palette.surface} strokeWidth="2" />
         {data.map((point, index) =>
           index % labelStep === 0 ? (
-            <text key={point.trade_date} x={x(index)} y={height - 14} textAnchor="middle" fill="#5d6f69" fontSize="11">
+            <text key={point.trade_date} x={x(index)} y={height - 14} textAnchor="middle" fill={palette.axis} fontSize="11">
               {shortDate(point.trade_date)}
             </text>
           ) : null,
@@ -98,7 +99,7 @@ export function LiquidityBars({ days }: { days: LiquidityDay[] }) {
           aria-label="رسم السيولة اليومية للبورصة المصرية بالجنيه"
         >
           <title>السيولة اليومية خلال آخر {data.length} جلسة</title>
-          <line x1={pad.left} x2={width - pad.right} y1={height - pad.bottom} y2={height - pad.bottom} stroke="#cfdfdb" />
+          <line x1={pad.left} x2={width - pad.right} y1={height - pad.bottom} y2={height - pad.bottom} stroke={palette.grid} />
           {data.map((day, index) => {
             const barHeight = (day.total_value_egp / max) * (height - pad.top - pad.bottom);
             const cx = pad.left + slot * index + slot / 2;
@@ -111,12 +112,12 @@ export function LiquidityBars({ days }: { days: LiquidityDay[] }) {
                   width={barWidth}
                   height={barHeight}
                   rx="3"
-                  fill={partial ? "#9fc9b8" : "#006844"}
+                  fill={partial ? palette.upMuted : palette.brand}
                 >
                   <title>{`${shortDate(day.trade_date)}: ${formatEgp(day.total_value_egp)} جنيه، ${day.symbols_traded} سهماً متداولاً`}</title>
                 </rect>
                 {index % labelStep === 0 && (
-                  <text x={cx} y={height - 14} textAnchor="middle" fill="#5d6f69" fontSize="11">{shortDate(day.trade_date)}</text>
+                  <text x={cx} y={height - 14} textAnchor="middle" fill={palette.axis} fontSize="11">{shortDate(day.trade_date)}</text>
                 )}
               </g>
             );
@@ -125,7 +126,7 @@ export function LiquidityBars({ days }: { days: LiquidityDay[] }) {
       </div>
       {hasPartial && (
         <p className="mt-3 flex items-center gap-2 text-xs text-muted">
-          <i className="inline-block h-3 w-3 rounded-sm bg-[#9fc9b8]" />
+          <i className="inline-block h-3 w-3 rounded-sm bg-[#1d6b55]" />
           أعمدة فاتحة: جلسات وصلتنا عنها بيانات لعدد أقل من الأسهم المعتاد، فقد تكون السيولة الحقيقية أعلى.
         </p>
       )}

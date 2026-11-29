@@ -1,5 +1,6 @@
 "use client";
 
+import { palette } from "@/lib/palette";
 import type { MonthlyBar } from "@/lib/types";
 
 const number = new Intl.NumberFormat("en-EG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -74,14 +75,14 @@ export function MonthlyChart({ bars }: { bars: MonthlyBar[] }) {
             const value = min + ((max - min) * step) / 4;
             return (
               <g key={step}>
-                <line x1={padding.left} x2={width - padding.right} y1={y(value)} y2={y(value)} stroke="#cfdfdb" />
-                <text x={padding.left - 10} y={y(value) + 4} textAnchor="end" fill="#5d6f69" fontSize="11">{number.format(value)}</text>
+                <line x1={padding.left} x2={width - padding.right} y1={y(value)} y2={y(value)} stroke={palette.grid} />
+                <text x={padding.left - 10} y={y(value) + 4} textAnchor="end" fill={palette.axis} fontSize="11">{number.format(value)}</text>
               </g>
             );
           })}
 
           {bars.map((bar, index) => (
-            <line key={`range-${bar.month_start}`} x1={x(index)} x2={x(index)} y1={y(bar.high)} y2={y(bar.low)} stroke="#9fb3ad" strokeWidth="2" />
+            <line key={`range-${bar.month_start}`} x1={x(index)} x2={x(index)} y1={y(bar.high)} y2={y(bar.low)} stroke={palette.line} strokeWidth="2" />
           ))}
 
           {bars.slice(1).map((bar, index) => {
@@ -94,7 +95,7 @@ export function MonthlyChart({ bars }: { bars: MonthlyBar[] }) {
                 y1={y(prior.close)}
                 x2={x(index + 1)}
                 y2={y(bar.close)}
-                stroke={rising ? "#0a7a4f" : "#c43d2f"}
+                stroke={rising ? palette.up : palette.down}
                 strokeWidth="3"
               />
             );
@@ -102,27 +103,27 @@ export function MonthlyChart({ bars }: { bars: MonthlyBar[] }) {
 
           {safety !== null && (
             <g>
-              <line x1={padding.left} x2={width - padding.right} y1={y(safety)} y2={y(safety)} stroke="#0a7a4f" strokeDasharray="7 6" strokeWidth="1.5" />
-              <text x={width - padding.right} y={y(safety) - 7} textAnchor="end" fill="#0a7a4f" fontSize="12">الأمان {number.format(safety)}</text>
+              <line x1={padding.left} x2={width - padding.right} y1={y(safety)} y2={y(safety)} stroke={palette.up} strokeDasharray="7 6" strokeWidth="1.5" />
+              <text x={width - padding.right} y={y(safety) - 7} textAnchor="end" fill={palette.up} fontSize="12">الأمان {number.format(safety)}</text>
             </g>
           )}
           {risk !== null && (
             <g>
-              <line x1={padding.left} x2={width - padding.right} y1={y(risk)} y2={y(risk)} stroke="#c43d2f" strokeDasharray="7 6" strokeWidth="1.5" />
-              <text x={width - padding.right} y={y(risk) - 7} textAnchor="end" fill="#c43d2f" fontSize="12">الخطر {number.format(risk)}</text>
+              <line x1={padding.left} x2={width - padding.right} y1={y(risk)} y2={y(risk)} stroke={palette.down} strokeDasharray="7 6" strokeWidth="1.5" />
+              <text x={width - padding.right} y={y(risk) - 7} textAnchor="end" fill={palette.down} fontSize="12">الخطر {number.format(risk)}</text>
             </g>
           )}
 
           {bars.map((bar, index) => {
             const prior = bars[index - 1];
-            const color = !prior || bar.close >= prior.close ? "#0a7a4f" : "#c43d2f";
+            const color = !prior || bar.close >= prior.close ? palette.up : palette.down;
             return (
               <g key={bar.month_start}>
-                <circle cx={x(index)} cy={y(bar.close)} r="4.5" fill={color} stroke="#fcfffe" strokeWidth="2">
+                <circle cx={x(index)} cy={y(bar.close)} r="4.5" fill={color} stroke={palette.surface} strokeWidth="2">
                   <title>{monthLabel.format(new Date(`${bar.month_start}T00:00:00Z`))}: إغلاق {number.format(bar.close)}، أعلى {number.format(bar.high)}، أدنى {number.format(bar.low)}</title>
                 </circle>
                 {index % labelStep === 0 && (
-                  <text x={x(index)} y={height - 18} textAnchor="middle" fill="#5d6f69" fontSize="11">{monthLabel.format(new Date(`${bar.month_start}T00:00:00Z`))}</text>
+                  <text x={x(index)} y={height - 18} textAnchor="middle" fill={palette.axis} fontSize="11">{monthLabel.format(new Date(`${bar.month_start}T00:00:00Z`))}</text>
                 )}
               </g>
             );
