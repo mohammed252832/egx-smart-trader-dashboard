@@ -1,4 +1,4 @@
-# EGX Smart Trader
+# MW Smart Trader
 
 محلل ذكي لأسهم البورصة المصرية (EGX) يهدف لاكتشاف أفضل فرص التداول قصيرة الأجل (2–3 أيام)، مع تحديد سعر الدخول والهدف ووقف الخسارة، وتقييم دقة التوصيات تلقائياً بعد انتهاء فترة الاحتفاظ.
 
@@ -84,7 +84,7 @@ DASHBOARD_SHARED_PASSWORD     # كلمة مرور الدخول المشتركة 
 EGX_YAHOO_ENABLED=true
 EGX_BORSA_ENABLED=true
 EGX_HISTORY_DAYS=400
-EGX_HORIZON_DAYS=3
+EGX_HORIZON_DAYS=5
 EGX_TOP_N=10
 EGX_MARKET_UNIVERSE_SIZE=250
 EGX_MODEL_VERSION=xgboost-v1

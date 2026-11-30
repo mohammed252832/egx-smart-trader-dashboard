@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ToolShell } from "../tool-shell";
 import { Calculator } from "./calculator";
 
-export const metadata: Metadata = { title: "حاسبة المخاطرة والعائد | EGX Smart Trader" };
+export const metadata: Metadata = { title: "حاسبة المخاطرة والعائد | MW Smart Trader" };
 
 export default function Page() {
   return (

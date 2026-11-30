@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState, type MouseEvent } from "react";
+import { navAction, nextHomeBelow } from "@/lib/app-nav";
 import type { DataNotice } from "@/lib/types";
 import { Wordmark } from "./brand-mark";
 
@@ -11,13 +12,49 @@ const nav = [
   { href: "/market", label: "آخر تحديث للسوق" },
   { href: "/charts", label: "الرسوم الشهرية" },
   { href: "/tools", label: "الأدوات" },
+  { href: "/status", label: "حالة البيانات" },
   { href: "/account", label: "حسابي" },
 ] as const;
 
+function IssueBadge({ count }: { count: number }) {
+  return (
+    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-warn px-1 text-[11px] font-bold text-[#0a1220]" aria-label={`${count} تنبيه على البيانات`}>
+      {count}
+    </span>
+  );
+}
+
+const HOME_BELOW_KEY = "mw-home-below";
+const readHomeBelow = () => {
+  try {
+    return sessionStorage.getItem(HOME_BELOW_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const writeHomeBelow = (value: boolean) => {
+  try {
+    if (value) sessionStorage.setItem(HOME_BELOW_KEY, "1");
+    else sessionStorage.removeItem(HOME_BELOW_KEY);
+  } catch {
+    /* storage unavailable: Back still works, it just may stack entries */
+  }
+};
+
 const isActive = (pathname: string, href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
 
-export function SiteHeader({ displayName, notices }: { displayName: string; notices: DataNotice[] }) {
+export function SiteHeader({
+  displayName,
+  notices,
+  dataIssues = 0,
+}: {
+  displayName: string;
+  notices: DataNotice[];
+  /** Number of data-health problems, shown as a badge on the "حالة البيانات" link. */
+  dataIssues?: number;
+}) {
   const pathname = usePathname();
+  const router = useRouter();
   // A panel belongs to the page it was opened on, so navigating closes it.
   const [panel, setPanel] = useState<{ path: string; kind: "menu" | "bell" } | null>(null);
   const current = panel?.path === pathname ? panel.kind : null;
@@ -25,6 +62,24 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
   const bellOpen = current === "bell";
   const toggle = (kind: "menu" | "bell") => setPanel(current === kind ? null : { path: pathname, kind });
   const initial = displayName.trim().charAt(0).toUpperCase() || "؟";
+
+  // At the home screen nothing is underneath it.
+  useEffect(() => {
+    if (pathname === "/") writeHomeBelow(false);
+  }, [pathname]);
+
+  /** App-style navigation: one Back press from a top-level section returns to the home screen. */
+  const go = (event: MouseEvent<HTMLAnchorElement>, to: string) => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    if (to === pathname) return;
+    const homeBelow = readHomeBelow();
+    const action = navAction(pathname, to, homeBelow);
+    writeHomeBelow(nextHomeBelow(pathname, to, action, homeBelow));
+    if (action === "back") router.back();
+    else if (action === "replace") router.replace(to);
+    else router.push(to);
+  };
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -35,23 +90,25 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
   }, []);
 
   return (
-    <header dir="rtl" className="sticky top-0 z-50 bg-page/90 backdrop-blur print:hidden">
+    <header dir="rtl" className="sticky top-0 z-50 bg-page/90 pt-[env(safe-area-inset-top)] backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-        <Link href="/" aria-label="EGX Smart Trader، الصفحة الرئيسية">
+        <Link href="/" onClick={(event) => go(event, "/")} aria-label="MW Smart Trader، الصفحة الرئيسية">
           <Wordmark />
         </Link>
 
-        <nav aria-label="القائمة الرئيسية" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="القائمة الرئيسية" className="hidden items-center gap-0.5 xl:flex">
           {nav.map((item) => {
             const active = isActive(pathname, item.href);
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                onClick={(event) => go(event, item.href)}
                 aria-current={active ? "page" : undefined}
-                className={`relative rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${active ? "text-ink" : "text-muted hover:text-ink"}`}
+                className={`relative flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold transition-colors ${active ? "text-ink" : "text-muted hover:text-ink"}`}
               >
                 {item.label}
+                {item.href === "/status" && dataIssues > 0 && <IssueBadge count={dataIssues} />}
                 {active && <span className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-gradient-to-l from-brand via-up to-warn" />}
               </Link>
             );
@@ -81,7 +138,7 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
             )}
           </button>
 
-          <Link href="/account" className="btn-quiet hidden !gap-2 !py-1.5 sm:inline-flex" title="حسابي">
+          <Link href="/account" onClick={(event) => go(event, "/account")} className="btn-quiet hidden !gap-2 !py-1.5 sm:inline-flex" title="حسابي">
             <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-solid text-sm font-bold text-white">{initial}</span>
             <span className="max-w-28 truncate text-sm">{displayName}</span>
           </Link>
@@ -102,7 +159,7 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label="القائمة"
-            className="btn-quiet !px-3 lg:hidden"
+            className="btn-quiet !px-3 xl:hidden"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
@@ -117,13 +174,13 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
             >
               <h2 className="px-1 pb-2 text-sm font-bold">التنبيهات</h2>
               {notices.length === 0 ? (
-                <p className="rounded-lg bg-up-soft p-3 text-sm text-up">لا توجد تنبيهات. البيانات محدّثة.</p>
+                <p className="rounded-lg bg-up-soft p-3 text-sm text-up">لا توجد إشعارات جديدة.</p>
               ) : (
                 <ul className="space-y-2">
                   {notices.map((notice) => (
                     <li
                       key={notice.id}
-                      className={`rounded-lg border p-3 text-sm leading-6 ${notice.level === "error" ? "border-down/30 bg-down-soft text-down" : "border-warn/30 bg-warn-soft text-warn"}`}
+                      className={`rounded-lg border p-3 text-sm leading-6 ${notice.level === "error" ? "border-down/30 bg-down-soft text-down" : notice.level === "info" ? "border-brand/30 bg-brand-soft text-brand" : "border-warn/30 bg-warn-soft text-warn"}`}
                     >
                       <p className="font-bold">{notice.title}</p>
                       <p className="mt-1">{notice.body}</p>
@@ -148,7 +205,7 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
       </div>
 
       {menuOpen && (
-        <nav id="mobile-navigation" aria-label="القائمة الرئيسية" className="border-t border-line bg-card px-4 pb-4 pt-2 lg:hidden">
+        <nav id="mobile-navigation" aria-label="القائمة الرئيسية" className="border-t border-line bg-card px-4 pb-4 pt-2 xl:hidden">
           <ul className="mx-auto max-w-7xl space-y-1">
             {nav.map((item) => {
               const active = isActive(pathname, item.href);
@@ -156,10 +213,12 @@ export function SiteHeader({ displayName, notices }: { displayName: string; noti
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    onClick={(event) => go(event, item.href)}
                     aria-current={active ? "page" : undefined}
-                    className={`block rounded-lg px-4 py-3 text-sm font-semibold ${active ? "bg-brand-soft text-brand" : "text-ink hover:bg-raised"}`}
+                    className={`flex items-center justify-between rounded-lg px-4 py-3 text-sm font-semibold ${active ? "bg-brand-soft text-brand" : "text-ink hover:bg-raised"}`}
                   >
                     {item.label}
+                    {item.href === "/status" && dataIssues > 0 && <IssueBadge count={dataIssues} />}
                   </Link>
                 </li>
               );

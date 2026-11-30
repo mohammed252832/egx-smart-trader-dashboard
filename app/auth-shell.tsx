@@ -8,7 +8,7 @@ export function AuthShell({ title, subtitle, children }: { title: string; subtit
         <div className="mb-8 flex flex-col items-center text-center">
           <BrandMark className="h-16 w-16" />
           <p dir="ltr" className="mt-4 font-display text-sm font-bold tracking-tight">
-            EGX <span className="font-medium text-brand">Smart Trader</span>
+            MW <span className="font-medium text-brand">Smart Trader</span>
           </p>
           <h1 className="mt-2 text-3xl font-bold">{title}</h1>
           {subtitle && <p className="mt-3 text-sm leading-6 text-muted">{subtitle}</p>}

@@ -50,7 +50,7 @@ create table if not exists public.recommendations (
   run_id uuid references public.analysis_runs (id) on delete cascade,
   symbol text not null references public.stocks (symbol),
   as_of date not null,
-  horizon_days smallint not null default 3,
+  horizon_days smallint not null default 5,
   entry_price numeric(12, 4) not null,
   target_price numeric(12, 4) not null,
   stop_loss numeric(12, 4) not null,

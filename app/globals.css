@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * EGX Smart Trader: dark "trading desk" palette.
+ * MW Smart Trader: dark "trading desk" palette.
  * Navy surfaces, with blue / green / amber as the three signal colours.
  * The tri-colour hairline (blue → green → amber) is the brand signature.
  */
@@ -51,6 +51,15 @@ body {
   background: var(--page);
   color: var(--ink);
   font-family: var(--font-body), system-ui, sans-serif;
+  padding-bottom: env(safe-area-inset-bottom);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+button,
+a,
+summary {
+  touch-action: manipulation;
 }
 
 h1,

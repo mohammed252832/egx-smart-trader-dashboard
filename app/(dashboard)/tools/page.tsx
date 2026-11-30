@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ACCENT, TOOLS } from "@/lib/tools/registry";
 import { ToolIcon } from "./tool-icon";
 
-export const metadata: Metadata = { title: "أدوات المستثمر | EGX Smart Trader" };
+export const metadata: Metadata = { title: "أدوات المستثمر | MW Smart Trader" };
 
 const journey = TOOLS.filter((tool) => tool.step !== null).sort((a, b) => (a.step ?? 0) - (b.step ?? 0));
 const longTerm = TOOLS.filter((tool) => tool.step === null);
