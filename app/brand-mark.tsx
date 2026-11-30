@@ -1,7 +1,7 @@
 /** Logo: three ascending candles (blue, green, amber) on a navy tile. */
 export function BrandMark({ className = "h-11 w-11" }: { className?: string }) {
   return (
-    <svg viewBox="0 0 48 48" className={`${className} shrink-0`} role="img" aria-label="EGX Smart Trader">
+    <svg viewBox="0 0 48 48" className={`${className} shrink-0`} role="img" aria-label="MW Smart Trader">
       <defs>
         <linearGradient id="brand-tile" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#14304f" />
@@ -29,7 +29,7 @@ export function Wordmark({ tagline = true }: { tagline?: boolean }) {
       <BrandMark />
       <span className="leading-tight">
         <span dir="ltr" className="block font-display text-lg font-bold tracking-tight">
-          EGX <span className="font-medium text-brand">Smart Trader</span>
+          MW <span className="font-medium text-brand">Smart Trader</span>
         </span>
         {tagline && <span className="block text-xs text-muted">قرار أهدأ في البورصة المصرية</span>}
       </span>

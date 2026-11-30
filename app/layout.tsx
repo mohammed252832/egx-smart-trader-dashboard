@@ -15,12 +15,18 @@ const display = Readex_Pro({
 });
 
 export const metadata: Metadata = {
-  title: "EGX Smart Trader | محلل أسهم البورصة المصرية",
+  applicationName: "MW Smart Trader",
+  appleWebApp: { capable: true, title: "MW Smart Trader", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+  title: "MW Smart Trader | محلل أسهم البورصة المصرية",
   description: "تحليل أسهم EGX وترتيب أفضل فرص التداول قصيرة الأجل.",
 };
 
 export const viewport: Viewport = {
   themeColor: "#0a1220",
+  viewportFit: "cover",
+  width: "device-width",
+  initialScale: 1,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

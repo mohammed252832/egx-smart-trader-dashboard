@@ -65,7 +65,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
                 "started_at": _now(),
                 "status": "running",
                 "model_version": config.model_version,
-                "notes": f"horizon={config.horizon_days}; top_n={config.top_n}",
+                "notes": f"horizon={config.horizon_days}; top_n={config.top_n}" + ("; forced" if config.force_publish else ""),
             }
         ],
     )
@@ -143,7 +143,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
 
         as_of = max(frame["trade_date"].max() for frame in eligible.values()).date().isoformat()
         previous_market_date = _last_market_date(repo)
-        if previous_market_date and as_of <= previous_market_date:
+        if previous_market_date and as_of <= previous_market_date and not config.force_publish:
             _finish(
                 repo,
                 run_id,

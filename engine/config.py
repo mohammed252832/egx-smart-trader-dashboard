@@ -281,6 +281,9 @@ class Config:
     yahoo_quote_enabled: bool
     yahoo_quote_delay_seconds: float
     signals: SignalsConfig
+    # Publish a fresh set of recommendations even if no new session closed since the last run
+    # (used by the weekly pre-open run on Sunday morning).
+    force_publish: bool = False
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -291,7 +294,7 @@ class Config:
             supabase_url=os.getenv("SUPABASE_URL", "").strip(),
             supabase_secret_key=os.getenv("SUPABASE_SECRET_KEY", "").strip(),
             history_days=max(120, _get_int("EGX_HISTORY_DAYS", 400)),
-            horizon_days=max(1, _get_int("EGX_HORIZON_DAYS", 3)),
+            horizon_days=max(1, _get_int("EGX_HORIZON_DAYS", 5)),
             top_n=max(1, _get_int("EGX_TOP_N", 10)),
             market_universe_size=max(1, min(500, _get_int("EGX_MARKET_UNIVERSE_SIZE", 250))),
             target_pct=signals.model.label_target_pct,
@@ -348,6 +351,7 @@ class Config:
                 _get_float("EGX_YAHOO_QUOTE_DELAY_SECONDS", 1.0),
             ),
             signals=signals,
+            force_publish=_get_bool("EGX_FORCE_PUBLISH", False),
         )
 
     def provider(self, prefix: str) -> ProviderConfig:

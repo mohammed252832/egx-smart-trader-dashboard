@@ -158,7 +158,7 @@ export type LiquidRisingPick = {
 
 export type DataNotice = {
   id: string;
-  level: "warn" | "error";
+  level: "info" | "warn" | "error";
   title: string;
   body: string;
   /** Raw technical text (provider errors), shown collapsed. */

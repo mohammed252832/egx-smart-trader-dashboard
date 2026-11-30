@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/app/auto-refresh";
 import { getInsights } from "@/lib/insights";
-import { getDashboardDataOnce } from "@/lib/notices";
+import { getDashboardDataOnce, getTrackingOnce } from "@/lib/notices";
+import { currentHoldingWindow, HOLDING_SESSIONS, PHASE_LABEL } from "@/lib/holding";
 import { formatCairoDateTime } from "@/lib/market-time";
+import type { TrackingResult } from "@/lib/tracking-data";
+import type { Tracked, TrackStatus } from "@/lib/tracking";
 import type { LiquidityLeader, LiquidRisingPick, LiveQuote, MarketState, Recommendation } from "@/lib/types";
 import { formatEgp, LiquidityBars, MarketStateChart } from "./insight-charts";
 
@@ -69,7 +72,84 @@ function SectionHead({ title, note, badge }: { title: string; note: string; badg
   );
 }
 
-function PickRows({ rows, quoteBySymbol }: { rows: Array<Recommendation | LiquidRisingPick>; quoteBySymbol: Map<string, LiveQuote> }) {
+const TRACK_BADGE: Partial<Record<TrackStatus, { text: string; style: string }>> = {
+  target: { text: "✓ حقق الهدف", style: "bg-up-soft text-up" },
+  stop: { text: "✗ ضُرب الوقف", style: "bg-down-soft text-down" },
+  expired: { text: "انتهت المدة", style: "bg-warn-soft text-warn" },
+};
+
+function TrackBadge({ item }: { item: Tracked | undefined }) {
+  const badge = item ? TRACK_BADGE[item.status] : undefined;
+  if (!badge) return null;
+  return <span className={`mt-1.5 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${badge.style}`}>{badge.text}</span>;
+}
+
+function HoldingWindowBanner() {
+  const period = currentHoldingWindow();
+  return (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-sm sm:px-6">
+      <span className="font-semibold text-brand">فترة الاحتفاظ {HOLDING_SESSIONS} جلسات</span>
+      <span className="text-muted">
+        من <b className="text-ink">{period.startLabel}</b> الساعة 9:00 ص إلى <b className="text-ink">{period.endLabel}</b> الساعة 2:30 م بتوقيت القاهرة
+      </span>
+      <span className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">{PHASE_LABEL[period.phase]}</span>
+    </div>
+  );
+}
+
+function TargetCard({ result }: { result: TrackingResult }) {
+  if (!result.ok) {
+    return (
+      <div className="card p-6">
+        <p className="text-sm text-muted">التوصيات التي حققت هدفها</p>
+        <p className="mt-3 text-sm text-down">تعذّر قراءة بيانات التتبع الآن. أعد تحميل الصفحة بعد قليل.</p>
+      </div>
+    );
+  }
+  const { summary } = result;
+  const hits = summary.items.filter((item) => item.status === "target");
+  return (
+    <div className="card p-6">
+      <p className="text-sm text-muted">التوصيات التي حققت هدفها</p>
+      <h3 className="my-3 flex items-baseline gap-2 text-3xl font-bold text-up" dir="ltr">
+        {summary.total === 0 ? "—" : `${summary.hit} / ${summary.total}`}
+        {summary.hitRatePct !== null && <span className="text-base font-semibold text-muted">{money(summary.hitRatePct)}%</span>}
+      </h3>
+      {hits.length === 0 ? (
+        <p className="text-xs leading-6 text-muted">
+          {summary.total === 0 ? "لا توجد توصيات لتتبعها." : "لم يلمس أي سهم هدفه حتى الآن."}
+        </p>
+      ) : (
+        <ul className="space-y-2">
+          {hits.map((item) => (
+            <li key={item.id} className="flex items-center justify-between gap-2 rounded-lg bg-up-soft px-3 py-2 text-sm">
+              <Link href={`/stocks/${item.symbol}`} className="font-bold text-up hover:underline">{item.symbol}</Link>
+              <span className="text-xs text-up" dir="ltr">
+                {money(item.entry_price)} → {money(item.target_price)}
+                <span className="ms-2 text-muted">
+                  {item.via === "live" ? `الآن · ${formatCairoDateTime(item.fetched_at)}` : item.date}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-4 text-[11px] leading-5 text-muted">
+        مفتوحة {summary.open} · ضُرب الوقف {summary.stopped} · انتهت المدة {summary.expired}. يُحتسب لمس الهدف خلال {HOLDING_SESSIONS} جلسات بعد التوصية، وبأسعار متأخرة.
+      </p>
+    </div>
+  );
+}
+
+function PickRows({
+  rows,
+  quoteBySymbol,
+  trackBySymbol,
+}: {
+  rows: Array<Recommendation | LiquidRisingPick>;
+  quoteBySymbol: Map<string, LiveQuote>;
+  trackBySymbol?: Map<string, Tracked>;
+}) {
   return (
     <>
       <div className="hidden overflow-x-auto md:block">
@@ -101,6 +181,7 @@ function PickRows({ rows, quoteBySymbol }: { rows: Array<Recommendation | Liquid
                   <td className="p-4">
                     <Link href={`/stocks/${row.symbol}`} className="font-bold text-brand hover:underline">{row.symbol}</Link>
                     <p className="mt-1 max-w-48 truncate text-xs text-muted">{row.name}</p>
+                    <TrackBadge item={trackBySymbol?.get(row.symbol)} />
                   </td>
                   <td className="p-4">
                     <p>{money(row.entry_price)}</p>
@@ -145,6 +226,7 @@ function PickRows({ rows, quoteBySymbol }: { rows: Array<Recommendation | Liquid
               <div>
                 <Link href={`/stocks/${row.symbol}`} className="font-bold text-brand">{row.symbol}</Link>
                 <p className="mt-1 text-xs text-muted">{row.name}</p>
+                <TrackBadge item={trackBySymbol?.get(row.symbol)} />
               </div>
               <span className={`rounded-lg px-3 py-1 text-xs font-semibold ${signalStyle(row.signal)}`}>{row.signal}</span>
             </div>
@@ -197,6 +279,8 @@ function LeadersTable({ rows }: { rows: LiquidityLeader[] }) {
 
 export default async function Page() {
   const [dashboard, insights] = await Promise.all([getDashboardDataOnce(), getInsights()]);
+  const tracking = await getTrackingOnce();
+  const trackBySymbol = new Map<string, Tracked>((tracking.ok ? tracking.summary.items : []).map((item) => [item.symbol, item]));
   const {
     recommendations,
     stats,
@@ -223,7 +307,7 @@ export default async function Page() {
           <div>
             <h1 className="text-3xl font-bold">محلل أسهم البورصة المصرية</h1>
             <p className="mt-2 text-sm text-muted">
-              أفضل الفرص المتوقعة خلال 3 جلسات · تاريخ السوق: {marketDate ?? "—"}
+              أفضل الفرص المتوقعة خلال {HOLDING_SESSIONS} جلسات · تاريخ السوق: {marketDate ?? "—"}
             </p>
             <p className="mt-1 text-xs text-muted">
               آخر تشغيل ناجح: {formatCairoDateTime(lastRunAt)} · الجلسة المتوقعة: {expectedSession ?? "—"}
@@ -318,7 +402,7 @@ export default async function Page() {
           )}
         </section>
 
-        <div className="mb-6 grid gap-5 sm:grid-cols-3">
+        <div className="mb-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           <div className="card p-6">
             <p className="text-sm text-muted">الأسهم المفحصة</p>
             <h3 className="my-3 text-3xl font-bold text-brand">{stats.analyzed === null ? "—" : stats.analyzed}</h3>
@@ -334,18 +418,20 @@ export default async function Page() {
             <h3 className="my-3 text-3xl font-bold text-brand">{stats.winRate === null ? "—" : percent(stats.winRate)}</h3>
             <p className="text-xs text-muted">بعد اكتمال فترة الاحتفاظ</p>
           </div>
+          <TargetCard result={tracking} />
         </div>
 
         <section className="card mb-6 overflow-hidden" aria-labelledby="top-picks-title">
           <SectionHead
             title="أهم 10 أسهم مرشحة للصعود"
-            note="ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. النموذج يقدّر الصعود خلال 3 جلسات."
-            badge="فترة الاحتفاظ: حتى 3 جلسات"
+            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. النموذج يقدّر الصعود خلال ${HOLDING_SESSIONS} جلسات.`}
+            badge={`فترة الاحتفاظ: حتى ${HOLDING_SESSIONS} جلسات`}
           />
+          <HoldingWindowBanner />
           {isEmpty ? (
             <p className="p-10 text-center text-sm text-muted">لا توجد توصيات منشورة بعد. شغّل محرك التحليل أو راجع إعدادات Supabase.</p>
           ) : (
-            <PickRows rows={recommendations} quoteBySymbol={quoteBySymbol} />
+            <PickRows rows={recommendations} quoteBySymbol={quoteBySymbol} trackBySymbol={trackBySymbol} />
           )}
         </section>
 
@@ -397,7 +483,7 @@ export default async function Page() {
           <div className="card p-6">
             <h3 className="mb-3 font-bold">محرك التحليل الذكي</h3>
             <p className="text-sm leading-7 text-muted">
-              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود خلال 3 جلسات، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
+              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود خلال {HOLDING_SESSIONS} جلسات، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
             </p>
             <p className="mt-4 text-sm text-warn">● يعمل عبر GitHub Actions</p>
           </div>
@@ -406,12 +492,12 @@ export default async function Page() {
             <p className="text-sm leading-7 text-muted">
               سعر الدخول والهدف ووقف الخسارة تُحسب من متوسط المدى الحقيقي ATR، وتُخزّن النتائج في Supabase لتقييم دقتها تلقائياً.
             </p>
-            <p className="mt-4 text-sm text-warn">● تقييم بعد 3 جلسات</p>
+            <p className="mt-4 text-sm text-warn">● تقييم بعد {HOLDING_SESSIONS} جلسات</p>
           </div>
         </div>
 
         <footer className="mt-12 border-t border-line py-6 text-center text-xs leading-6 text-muted">
-          EGX SMART TRADER © 2026 — أداة بحث وتحليل، وليست نصيحة استثمارية. الأسعار متأخرة أو آخر إغلاق يومي حسب المصدر، وليست بيانات لحظية.
+          MW SMART TRADER © 2026 — أداة بحث وتحليل، وليست نصيحة استثمارية. الأسعار متأخرة أو آخر إغلاق يومي حسب المصدر، وليست بيانات لحظية.
         </footer>
       </section>
     </main>

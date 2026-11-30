@@ -1,11 +1,11 @@
-# AGENTS.md — EGX Smart Trader
+# AGENTS.md — MW Smart Trader
 
 Guidance for AI coding agents (OpenCode, etc.) working on this repo.
 Read this fully before changing anything.
 
 ## 1. Project overview
 
-EGX Smart Trader is an Arabic (RTL) dashboard that ranks Egyptian Exchange (EGX) stocks by short-term opportunity (2–3 trading sessions).
+MW Smart Trader is an Arabic (RTL) dashboard that ranks Egyptian Exchange (EGX) stocks by short-term opportunity (2–3 trading sessions).
 
 - **Frontend:** Next.js dashboard, deployed on Vercel (https://egx-smart-trader.vercel.app/). UI language is Arabic, RTL.
 - **Analysis pipeline:** Python (Pandas for technical indicators, XGBoost to estimate the probability of a rise within 3 sessions). Prices are merged from more than one source.

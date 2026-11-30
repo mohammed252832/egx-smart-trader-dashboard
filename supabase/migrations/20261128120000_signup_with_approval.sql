@@ -1,10 +1,11 @@
 -- Applied to the live project on 2026-11-28.
 -- Open sign-up gated by admin approval (profiles.status). Replaces the shared-password model.
 
--- Admin emails: auto-approved and flagged admin when they sign up. Edit to change admins.
+-- Admin emails: auto-approved and flagged admin when they sign up.
+-- The admin address is deliberately not stored in this repository. After applying this migration, add it once:
+--   insert into private.admin_emails (email) values ('admin@example.com');
 create table if not exists private.admin_emails (email text primary key);
 alter table private.admin_emails enable row level security;
-insert into private.admin_emails (email) values ('kigobigo11@gmail.com') on conflict do nothing;
 
 alter table public.profiles
   add column if not exists email text,
