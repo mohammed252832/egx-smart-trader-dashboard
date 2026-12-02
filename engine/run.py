@@ -201,7 +201,10 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
 
         as_of = max(frame["trade_date"].max() for frame in eligible.values()).date().isoformat()
         previous_market_date = _last_market_date(repo)
-        if previous_market_date and as_of <= previous_market_date and not config.force_publish:
+        if previous_market_date and (
+            as_of < previous_market_date
+            or (as_of == previous_market_date and not config.force_publish)
+        ):
             if (as_of == previous_market_date and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
                     and os.getenv("EGX_MODEL_EXPORT_DIR")):
                 feature_frames = {symbol: build_features(frame) for symbol, frame in eligible.items()}
