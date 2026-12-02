@@ -99,6 +99,59 @@ export async function getLatestMarket(limit = 250): Promise<MarketStock[]> {
   return ((data as MarketRow[] | null) ?? []).map(toMarketStock);
 }
 
+type DailyVolumeRow = {
+  symbol: string;
+  trade_date: string;
+  volume: number | string | null;
+};
+
+export async function getDailyRelativeVolumes(stocks: MarketStock[]) {
+  const result: Record<string, { ratio: number; date: string }> = {};
+  const lastDate = stocks.reduce((latest, stock) =>
+    stock.effective_market_date && stock.effective_market_date > latest
+      ? stock.effective_market_date : latest, "");
+  if (!lastDate || stocks.length === 0) return result;
+
+  const since = new Date(lastDate);
+  since.setUTCDate(since.getUTCDate() - 90);
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) return result;
+
+  const history = new Map<string, DailyVolumeRow[]>();
+  const symbols = stocks.map((stock) => stock.symbol);
+  const pageSize = 500;
+  for (let offset = 0; ; ) {
+    const { data, error } = await supabase
+      .from("market_daily_bars")
+      .select("symbol,trade_date,volume")
+      .in("symbol", symbols)
+      .gte("trade_date", since.toISOString().slice(0, 10))
+      .order("trade_date", { ascending: false })
+      .order("symbol", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw new Error(`Daily volume read failed: ${error.message}`);
+    if (!data?.length) break;
+    for (const bar of data as DailyVolumeRow[]) {
+      const bars = history.get(bar.symbol) ?? [];
+      if (bars.length < 21) {
+        bars.push(bar);
+        history.set(bar.symbol, bars);
+      }
+    }
+    offset += data.length;
+    if (symbols.every((symbol) => history.get(symbol)?.length === 21)) break;
+  }
+
+  for (const [symbol, bars] of history) {
+    if (bars.length < 21) continue;
+    const volumes = bars.map((bar) => bar.volume === null ? NaN : Number(bar.volume));
+    if (volumes.some((volume) => !Number.isFinite(volume) || volume < 0)) continue;
+    const average = volumes.slice(1).reduce((sum, volume) => sum + volume, 0) / 20;
+    if (average > 0) result[symbol] = { ratio: volumes[0] / average, date: bars[0].trade_date };
+  }
+  return result;
+}
+
 export async function getStockChartData(symbol: string): Promise<StockChartData | null> {
   await connection();
   const normalized = symbol.trim().toUpperCase();
