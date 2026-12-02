@@ -5,6 +5,8 @@ type PendingCookie = { name: string; value: string; options: CookieOptions };
 
 function isProtectedPath(pathname: string): boolean {
   return pathname === "/"
+    || pathname === "/history"
+    || pathname.startsWith("/history/")
     || pathname === "/market"
     || pathname.startsWith("/market/")
     || pathname === "/charts"
@@ -79,6 +81,7 @@ export const config = {
   matcher: [
     "/",
     "/market/:path*",
+    "/history/:path*",
     "/charts/:path*",
     "/stocks/:path*",
     "/account/:path*",
