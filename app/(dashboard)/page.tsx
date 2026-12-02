@@ -301,14 +301,14 @@ export default async function Page() {
 
   return (
     <main dir="rtl" className="min-h-screen">
-      <AutoRefresh intervalMs={15 * 60_000} />
+      <AutoRefresh intervalMs={5 * 60_000} />
       <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold">محلل أسهم البورصة المصرية</h1>
             <p className="mt-2 text-sm text-muted">
               أفضل الفرص المتوقعة خلال {HOLDING_SESSIONS} جلسات · تاريخ السوق: {marketDate ?? "—"}
-              <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ١٥ دقيقة وهي مفتوحة أمامك.</span>
+              <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
             </p>
             <p className="mt-1 text-xs text-muted">
               آخر تشغيل ناجح: {formatCairoDateTime(lastRunAt)} · الجلسة المتوقعة: {expectedSession ?? "—"}
