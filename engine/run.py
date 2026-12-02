@@ -1,9 +1,15 @@
 from __future__ import annotations
 
+import json
 import logging
 import math
+import os
 import re
 from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
 
 try:  # optional, useful for local runs
     from dotenv import load_dotenv
@@ -55,6 +61,58 @@ def _finish(
 ) -> None:
     payload = {"status": status, "finished_at": _now(), "notes": notes[:2000], **metadata}
     repo.update("analysis_runs", payload, {"id": f"eq.{run_id}"})
+
+
+def rank_recommendations(
+    feature_frames: dict[str, pd.DataFrame], estimator: Any, config: Config,
+) -> list[tuple[TradePlan, str]]:
+    ranked: list[tuple[TradePlan, str]] = []
+    for symbol, frame in feature_frames.items():
+        if frame.empty:
+            continue
+        latest = frame.iloc[-1]
+        values = {name: float(latest[name]) for name in FEATURE_COLUMNS}
+        probability = predict_probability(estimator, values)
+        atr = float(latest["atr"])
+        if not math.isfinite(atr) or atr <= 0:
+            atr = float(latest["close"]) * 0.01
+        lookback = config.signals.risk.support_lookback
+        recent = frame.tail(lookback)
+        support = float(recent["low"].min())
+        resistance = float(recent["high"].max())
+        previous_close = (
+            float(frame.iloc[-2]["close"]) if len(frame) > 1 else float(latest["close"])
+        )
+        plan = build_plan(
+            probability,
+            values,
+            float(latest["close"]),
+            previous_close,
+            atr,
+            config,
+            support=support,
+            resistance=resistance,
+        )
+        ranked.append((plan, symbol))
+
+    ranked.sort(key=lambda item: item[0].score, reverse=True)
+    return ranked
+
+
+def _export_model(estimator: Any, config: Config, market_date: str) -> None:
+    directory = os.getenv("EGX_MODEL_EXPORT_DIR")
+    save_model = getattr(estimator, "save_model", None)
+    if not directory or not callable(save_model):
+        return
+    output = Path(directory)
+    output.mkdir(parents=True, exist_ok=True)
+    save_model(output / "model.json")
+    (output / "metadata.json").write_text(json.dumps({
+        "market_date": market_date,
+        "model_version": config.model_version,
+        "horizon_days": config.horizon_days,
+        "feature_columns": FEATURE_COLUMNS,
+    }), encoding="utf-8")
 
 
 def _run(config: Config, repo: SupabaseRepository) -> int:
@@ -171,37 +229,8 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
         )
         LOG.info("Model report written to %s", write_model_report(model, config))
 
-        ranked: list[tuple[TradePlan, str]] = []
-        for symbol, frame in feature_frames.items():
-            if frame.empty:
-                continue
-            latest = frame.iloc[-1]
-            values = {name: float(latest[name]) for name in FEATURE_COLUMNS}
-            probability = predict_probability(model.estimator, values)
-            atr = float(latest["atr"])
-            if not math.isfinite(atr) or atr <= 0:
-                atr = float(latest["close"]) * 0.01
-            lookback = config.signals.risk.support_lookback
-            recent = frame.tail(lookback)
-            support = float(recent["low"].min())
-            resistance = float(recent["high"].max())
-            previous_close = (
-                float(frame.iloc[-2]["close"]) if len(frame) > 1 else float(latest["close"])
-            )
-            plan = build_plan(
-                probability,
-                values,
-                float(latest["close"]),
-                previous_close,
-                atr,
-                config,
-                support=support,
-                resistance=resistance,
-            )
-            ranked.append((plan, symbol))
-
-        ranked.sort(key=lambda item: item[0].score, reverse=True)
-        top = ranked[: config.top_n]
+        _export_model(model.estimator, config, as_of)
+        top = rank_recommendations(feature_frames, model.estimator, config)[: config.top_n]
         if not top:
             raise RuntimeError("No recommendations could be produced")
 
