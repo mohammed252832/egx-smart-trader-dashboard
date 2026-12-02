@@ -40,7 +40,7 @@ jobs:
 
       - name: Run analysis and write to Supabase
         env:
-          EGX_MODEL_EXPORT_DIR: .egx-model
+          EGX_MODEL_EXPORT_DIR: egx-model-export
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
 
@@ -92,11 +92,11 @@ jobs:
         run: python -m engine.run
 
       - name: Keep the trained model for intraday scoring
-        if: ${{ hashFiles('.egx-model/model.json') != '' }}
+        if: ${{ hashFiles('egx-model-export/model.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: egx-trained-model
-          path: .egx-model/
+          path: egx-model-export/
           retention-days: 14
 
       - name: Refresh Vercel dashboard cache
