@@ -16,7 +16,7 @@ def _as_date(value: str) -> date:
 
 
 def evaluate_outcomes(repo: SupabaseRepository, config: Config) -> int:
-    """Score recommendations once their 2-3 day holding period has elapsed."""
+    """Score recommendations once their stored holding period has elapsed."""
     recommendations = repo.select(
         "recommendations",
         columns="id,symbol,as_of,horizon_days,entry_price,target_price,stop_loss,created_at",
@@ -33,16 +33,29 @@ def evaluate_outcomes(repo: SupabaseRepository, config: Config) -> int:
     if not pending:
         return 0
 
+    earliest_date = min(_as_date(row["as_of"]) for row in pending)
     symbols = sorted({row["symbol"] for row in pending})
     symbol_filter = "in.(" + ",".join(symbols) + ")"
-    bars = repo.select(
-        "price_bars",
-        columns="symbol,trade_date,high,low,close",
-        params={"source": "eq.aggregated", "symbol": symbol_filter, "order": "trade_date.asc", "limit": 100000},
-    )
     grouped: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for bar in bars:
-        grouped[bar["symbol"]].append(bar)
+    offset = 0
+    while True:
+        bars = repo.select(
+            "price_bars",
+            columns="symbol,trade_date,high,low,close",
+            params={
+                "source": "eq.aggregated",
+                "symbol": symbol_filter,
+                "trade_date": f"gt.{earliest_date.isoformat()}",
+                "order": "trade_date.asc,symbol.asc",
+                "limit": 500,
+                "offset": offset,
+            },
+        )
+        if not bars:
+            break
+        for bar in bars:
+            grouped[bar["symbol"]].append(bar)
+        offset += len(bars)
 
     evaluated_at = datetime.now(timezone.utc).isoformat()
     outcomes: list[dict[str, Any]] = []
@@ -92,6 +105,10 @@ def evaluate_outcomes(repo: SupabaseRepository, config: Config) -> int:
             }
         )
 
+    LOG.info(
+        "Evaluation candidates=%d, post-signal bars=%d, awaiting sessions=%d",
+        len(pending), offset, len(pending) - len(outcomes),
+    )
     if outcomes:
         repo.upsert("recommendation_outcomes", outcomes, "recommendation_id")
     LOG.info("Evaluated %d recommendation(s)", len(outcomes))
