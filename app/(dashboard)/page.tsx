@@ -322,6 +322,7 @@ export default async function Page() {
                 ? "لا توجد نتائج منشورة بعد"
                 : "تحديث الأسعار غير مفعّل"}
           </span>
+          <Link href="/history" className="btn-quiet">تاريخ التوصيات</Link>
         </header>
 
         <div className="card mb-6 grid gap-4 p-5 text-sm sm:grid-cols-3">
