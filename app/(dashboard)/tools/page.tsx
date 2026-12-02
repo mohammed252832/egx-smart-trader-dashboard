@@ -18,7 +18,7 @@ export default function ToolsPage() {
             احسب قبل أن تدخل. <span className="text-brand">اعرف قبل أن تخسر.</span>
           </h1>
           <p className="mt-5 max-w-2xl text-sm leading-8 text-muted sm:text-base">
-            ست أدوات بسيطة ترتّب قرارك: كيف توزّع مالك، وكم تشتري، وهل الصفقة تستحق، وكم سيبقى لك منها. كلها تعمل بالأرقام التي تدخلها أنت، دون حفظ أي بيانات.
+            أدوات بسيطة ترتّب قرارك: كيف توزّع مالك، وكم تشتري، وهل الصفقة تستحق، وكم سيبقى لك منها. كلها تعمل بالأرقام التي تدخلها أنت، دون حفظ أي بيانات.
           </p>
         </div>
       </section>
@@ -52,6 +52,14 @@ export default function ToolsPage() {
               );
             })}
           </ol>
+        </section>
+
+        <section aria-labelledby="portfolio-title">
+          <h2 id="portfolio-title" className="text-xl font-bold">المحفظة</h2>
+          <Link href="/tools/portfolio" className="card mt-4 block p-5 transition-colors hover:bg-raised">
+            <span className="block text-lg font-bold">حاسبة المحفظة</span>
+            <span className="mt-1 block text-sm text-muted">احسب إجمالي المخاطرة ونقطة التعادل لمراكزك المفتوحة.</span>
+          </Link>
         </section>
 
         <section aria-labelledby="long-title">
