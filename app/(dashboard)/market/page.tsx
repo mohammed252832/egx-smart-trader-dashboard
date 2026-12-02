@@ -15,13 +15,14 @@ export default async function MarketPage() {
 
   return (
     <main dir="rtl" className="min-h-screen px-5 py-10 sm:px-8">
-      <AutoRefresh />
+      <AutoRefresh intervalMs={5 * 60_000} />
       <div className="mx-auto max-w-7xl">
         <header className="mb-8">
           <h1 className="text-3xl font-bold">آخر تحديث لأسهم البورصة المصرية</h1>
           <p className="mt-3 max-w-3xl text-sm leading-7 text-muted">
             أعلى 250 سهماً حسب سيولة آخر 20 جلسة، مع عرض العدد الفعلي المتاح. اضغط على أي سهم لفتح رسمه الشهري.
           </p>
+          <p className="mt-1 text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</p>
         </header>
 
         <div className="mb-6 grid gap-3 sm:grid-cols-3">
