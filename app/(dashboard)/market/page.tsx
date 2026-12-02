@@ -1,11 +1,15 @@
 import { AutoRefresh } from "@/app/auto-refresh";
-import { getLatestMarket } from "@/lib/market-data";
+import { getDailyRelativeVolumes, getLatestMarket } from "@/lib/market-data";
 import { MarketTable } from "./market-table";
 
 export const instant = false;
 
 export default async function MarketPage() {
   const rows = await getLatestMarket(250);
+  const relativeVolumes = await getDailyRelativeVolumes(rows).catch((error: unknown) => {
+    console.error("Could not load daily relative volumes", error);
+    return null;
+  });
   const liveCount = rows.filter((row) => row.price_origin === "live_quote").length;
   const dailyCount = rows.length - liveCount;
 
@@ -39,7 +43,11 @@ export default async function MarketPage() {
           المصادر المجانية متأخرة أو يومية. تاريخ كل سعر ظاهر بجوار المصدر، ولا نملأ البيانات الناقصة بأرقام تقديرية.
         </div>
 
-        <MarketTable rows={rows} />
+        <p className="mb-3 text-xs text-muted">
+          الحجم النسبي يقارن حجم آخر جلسة يومية متاحة بمتوسط الجلسات العشرين السابقة.
+          {relativeVolumes === null && " تعذّر تحميل الحجم النسبي حاليًا."}
+        </p>
+        <MarketTable rows={rows} relativeVolumes={relativeVolumes ?? {}} />
       </div>
     </main>
   );
