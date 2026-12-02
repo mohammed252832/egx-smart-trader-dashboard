@@ -59,6 +59,7 @@ class RunTests(TestCase):
             model_version="test",
             horizon_days=3,
             top_n=10,
+            force_publish=False,
             universe=SimpleNamespace(minimum_universe_size=1),
         )
         repo = FakeRepository()
