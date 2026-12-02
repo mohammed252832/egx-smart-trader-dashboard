@@ -106,7 +106,7 @@ function TargetCard({ result }: { result: TrackingResult }) {
       </div>
     );
   }
-  const { summary } = result;
+  const { summary, latestQuoteAt } = result;
   const hits = summary.items.filter((item) => item.status === "target");
   return (
     <div className="card p-6">
@@ -115,6 +115,9 @@ function TargetCard({ result }: { result: TrackingResult }) {
         {summary.total === 0 ? "—" : `${summary.hit} / ${summary.total}`}
         {summary.hitRatePct !== null && <span className="text-base font-semibold text-muted">{money(summary.hitRatePct)}%</span>}
       </h3>
+      <p className="mb-3 text-xs text-muted">
+        الدفعة الحالية · {latestQuoteAt ? "آخر جلب لسعر متأخر " + formatCairoDateTime(latestQuoteAt) : "في انتظار أسعار متابعة بعد جلسة التوصية"}
+      </p>
       {hits.length === 0 ? (
         <p className="text-xs leading-6 text-muted">
           {summary.total === 0 ? "لا توجد توصيات لتتبعها." : "لم يلمس أي سهم هدفه حتى الآن."}
