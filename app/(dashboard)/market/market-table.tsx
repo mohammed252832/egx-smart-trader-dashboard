@@ -22,14 +22,26 @@ function Change({ value }: { value: number | null }) {
   return <span className={style} dir="ltr">{value > 0 ? "+" : ""}{number.format(value)}%</span>;
 }
 
-export function MarketTable({ rows }: { rows: MarketStock[] }) {
+export function MarketTable({ rows, relativeVolumes }: {
+  rows: MarketStock[];
+  relativeVolumes: Record<string, { ratio: number; date: string }>;
+}) {
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const [unusualOnly, setUnusualOnly] = useState(false);
   const filtered = useMemo(() => {
     const term = query.trim().toLowerCase();
-    if (!term) return rows;
-    return rows.filter((row) => `${row.symbol} ${row.name} ${row.sector ?? ""}`.toLowerCase().includes(term));
-  }, [query, rows]);
+    const matches = rows.filter((row) =>
+      (!term || `${row.symbol} ${row.name} ${row.sector ?? ""}`.toLowerCase().includes(term)) &&
+      (!unusualOnly || (relativeVolumes[row.symbol]?.ratio ?? 0) >= 2),
+    );
+    return unusualOnly ? matches.sort((a, b) => relativeVolumes[b.symbol].ratio - relativeVolumes[a.symbol].ratio) : matches;
+  }, [query, rows, relativeVolumes, unusualOnly]);
+
+  const showRelativeVolume = (symbol: string) => {
+    const value = relativeVolumes[symbol];
+    return value ? <span dir="ltr">{number.format(value.ratio)}× · {value.date}</span> : "—";
+  };
 
   const openStock = (symbol: string) => router.push(`/stocks/${symbol}`);
 
@@ -44,6 +56,10 @@ export function MarketTable({ rows }: { rows: MarketStock[] }) {
             placeholder="ابحث بالرمز أو اسم الشركة"
             className="field text-sm"
           />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={unusualOnly} onChange={(event) => setUnusualOnly(event.target.checked)} />
+          حجم غير معتاد (ضعف المتوسط فأكثر)
         </label>
         <p className="text-xs text-muted">يعرض {filtered.length} من أصل {rows.length} سهماً متاحاً</p>
       </div>
@@ -64,6 +80,7 @@ export function MarketTable({ rows }: { rows: MarketStock[] }) {
                   <th className="p-3">الافتتاح</th>
                   <th className="p-3">أعلى / أدنى</th>
                   <th className="p-3">الحجم</th>
+                  <th className="p-3">الحجم النسبي اليومي</th>
                   <th className="p-3">المصدر والتاريخ</th>
                 </tr>
               </thead>
@@ -94,6 +111,7 @@ export function MarketTable({ rows }: { rows: MarketStock[] }) {
                     <td className="p-3" dir="ltr">{stock.open === null ? "—" : number.format(stock.open)}</td>
                     <td className="p-3" dir="ltr">{stock.high === null || stock.low === null ? "—" : `${number.format(stock.high)} / ${number.format(stock.low)}`}</td>
                     <td className="p-3" dir="ltr">{integer.format(stock.volume)}</td>
+                    <td className="p-3 whitespace-nowrap">{showRelativeVolume(stock.symbol)}</td>
                     <td className="p-3">
                       <p className="text-xs">{sourceLabel(stock)}</p>
                       <p className="mt-1 text-xs text-muted" dir="ltr">{stock.effective_market_date ?? "—"}</p>
@@ -122,6 +140,7 @@ export function MarketTable({ rows }: { rows: MarketStock[] }) {
                     <p className="mt-1 text-xs"><Change value={stock.change_pct} /></p>
                   </div>
                 </div>
+                <p className="mt-3 text-xs text-muted">الحجم النسبي اليومي · {showRelativeVolume(stock.symbol)}</p>
                 <div className="mt-4 flex items-center justify-between gap-2 text-xs text-muted">
                   <span>{sourceLabel(stock)}</span>
                   <span dir="ltr">{stock.effective_market_date ?? "—"}</span>
