@@ -82,6 +82,7 @@ h3 {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 14px;
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.12);
 }
 
 .card-raised {
@@ -140,6 +141,11 @@ h3 {
 .btn-quiet:hover {
   background: var(--raised);
   border-color: #2c4766;
+}
+
+.btn-quiet:active:not(:disabled) {
+  background: var(--raised);
+  border-color: var(--brand);
 }
 
 .field {
