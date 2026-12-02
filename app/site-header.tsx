@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { navAction, nextHomeBelow } from "@/lib/app-nav";
 import type { DataNotice } from "@/lib/types";
 import { Wordmark } from "./brand-mark";
@@ -58,6 +58,8 @@ export function SiteHeader({
   // A panel belongs to the page it was opened on, so navigating closes it.
   const [panel, setPanel] = useState<{ path: string; kind: "menu" | "bell" } | null>(null);
   const current = panel?.path === pathname ? panel.kind : null;
+  const menuButton = useRef<HTMLButtonElement>(null);
+  const menuPanel = useRef<HTMLElement>(null);
   const menuOpen = current === "menu";
   const bellOpen = current === "bell";
   const toggle = (kind: "menu" | "bell") => setPanel(current === kind ? null : { path: pathname, kind });
@@ -68,10 +70,22 @@ export function SiteHeader({
     if (pathname === "/") writeHomeBelow(false);
   }, [pathname]);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOutsideMenu = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node) || menuButton.current?.contains(target) || menuPanel.current?.contains(target)) return;
+      setPanel((openPanel) => openPanel?.kind === "menu" ? null : openPanel);
+    };
+    document.addEventListener("pointerdown", closeOutsideMenu, true);
+    return () => document.removeEventListener("pointerdown", closeOutsideMenu, true);
+  }, [menuOpen]);
+
   /** App-style navigation: one Back press from a top-level section returns to the home screen. */
   const go = (event: MouseEvent<HTMLAnchorElement>, to: string) => {
     if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
+    setPanel(null);
     if (to === pathname) return;
     const homeBelow = readHomeBelow();
     const action = navAction(pathname, to, homeBelow);
@@ -154,12 +168,13 @@ export function SiteHeader({
           </form>
 
           <button
+            ref={menuButton}
             type="button"
             onClick={() => toggle("menu")}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
             aria-label="القائمة"
-            className="btn-quiet !px-3 xl:hidden"
+            className="btn-quiet !px-3 transition-colors aria-expanded:bg-brand-soft aria-expanded:text-brand xl:hidden"
           >
             <svg viewBox="0 0 24 24" className="h-5 w-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
               {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 6h16M4 12h16M4 18h16" />}
@@ -205,8 +220,8 @@ export function SiteHeader({
       </div>
 
       {menuOpen && (
-        <nav id="mobile-navigation" aria-label="القائمة الرئيسية" className="border-t border-line bg-card px-4 pb-4 pt-2 xl:hidden">
-          <ul className="mx-auto max-w-7xl space-y-1">
+        <nav ref={menuPanel} id="mobile-navigation" aria-label="القائمة الرئيسية" className="max-h-[70dvh] overflow-y-auto border-t border-line bg-card px-4 pb-4 pt-3 shadow-xl shadow-black/20 xl:hidden">
+          <ul className="mx-auto max-w-7xl space-y-1.5">
             {nav.map((item) => {
               const active = isActive(pathname, item.href);
               return (
