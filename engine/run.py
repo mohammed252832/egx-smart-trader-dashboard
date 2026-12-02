@@ -1,9 +1,12 @@
 from __future__ import annotations
 
+import json
 import logging
 import math
+import os
 import re
 from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -94,6 +97,22 @@ def rank_recommendations(
 
     ranked.sort(key=lambda item: item[0].score, reverse=True)
     return ranked
+
+
+def _export_model(estimator: Any, config: Config, market_date: str) -> None:
+    directory = os.getenv("EGX_MODEL_EXPORT_DIR")
+    save_model = getattr(estimator, "save_model", None)
+    if not directory or not callable(save_model):
+        return
+    output = Path(directory)
+    output.mkdir(parents=True, exist_ok=True)
+    save_model(output / "model.json")
+    (output / "metadata.json").write_text(json.dumps({
+        "market_date": market_date,
+        "model_version": config.model_version,
+        "horizon_days": config.horizon_days,
+        "feature_columns": FEATURE_COLUMNS,
+    }), encoding="utf-8")
 
 
 def _run(config: Config, repo: SupabaseRepository) -> int:
@@ -210,6 +229,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
         )
         LOG.info("Model report written to %s", write_model_report(model, config))
 
+        _export_model(model.estimator, config, as_of)
         top = rank_recommendations(feature_frames, model.estimator, config)[: config.top_n]
         if not top:
             raise RuntimeError("No recommendations could be produced")
