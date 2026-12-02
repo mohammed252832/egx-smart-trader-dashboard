@@ -455,7 +455,7 @@ export default async function Page() {
         <section className="card mb-6 overflow-hidden" aria-labelledby="liquidity-title">
           <SectionHead
             title="سيولة البورصة المصرية يومياً"
-            note="إجمالي قيمة التداول (السعر × الكمية) لكل جلسة، ثم أعلى الأسهم سيولة في آخر جلسة."
+            note="إجمالي قيمة التداول (السعر × الكمية) لكل جلسة، ثم أعلى الأسهم حسب قيمة التداول المتاحة لأحدث جلسة."
             badge={latestLiquidity ? `آخر جلسة: ${formatEgp(latestLiquidity.total_value_egp)} جنيه` : undefined}
           />
           {insights.failed.includes("liquidity") ? (
@@ -473,7 +473,7 @@ export default async function Page() {
             ) : (
               <>
                 <h3 className="px-5 pt-5 text-sm font-semibold sm:px-6">
-                  أعلى الأسهم سيولة · جلسة {insights.leaders[0].trade_date}
+                  أعلى الأسهم سيولة · جلسة {insights.leaders[0].trade_date}{insights.leadersDelayed && " · بيانات متأخرة"}
                 </h3>
                 <LeadersTable rows={insights.leaders} />
               </>
