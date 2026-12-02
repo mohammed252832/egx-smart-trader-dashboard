@@ -27,6 +27,7 @@ export type Insights = {
   risingPicks: LiquidRisingPick[];
   /** Section names whose query failed, so the page can say so instead of showing blanks. */
   failed: string[];
+  leadersDelayed?: boolean;
 };
 
 /** Market-wide views used by the home page. A failed query degrades only its own section. */
@@ -35,11 +36,14 @@ export async function getInsights(): Promise<Insights> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) throw new Error("Supabase is not configured");
 
-  const [stateResult, liquidityResult, leadersResult, picksResult] = await Promise.all([
+  const [stateResult, liquidityResult, leadersResult, picksResult, recentTurnover] = await Promise.all([
     supabase.from("market_state_daily").select("*").order("trade_date", { ascending: false }).limit(90),
     supabase.from("market_liquidity_daily").select("*").order("trade_date", { ascending: false }).limit(30),
     supabase.from("liquidity_leaders_latest").select("*").order("liquidity_rank", { ascending: true }).limit(15),
     supabase.from("liquid_rising_picks").select("*").order("score", { ascending: false }).limit(10),
+    supabase.from("latest_market").select("symbol,name,sector,effective_market_date,price,volume,turnover,change_pct")
+      .eq("price_origin", "live_quote").gt("turnover", 0)
+      .order("effective_market_date", { ascending: false, nullsFirst: false }).order("turnover", { ascending: false }).order("symbol").limit(15),
   ]);
 
   const failed: string[] = [];
@@ -76,7 +80,7 @@ export async function getInsights(): Promise<Insights> {
     }))
     .reverse();
 
-  const leaders = ((leadersResult.data as StateRow[] | null) ?? []).map((row): LiquidityLeader => ({
+  let leaders = ((leadersResult.data as StateRow[] | null) ?? []).map((row): LiquidityLeader => ({
     symbol: String(row.symbol),
     name: String(row.name),
     sector: row.sector === null || row.sector === undefined ? null : String(row.sector),
@@ -107,5 +111,23 @@ export async function getInsights(): Promise<Insights> {
     median_daily_value_egp: num(row.median_daily_value_egp as Numeric),
   }));
 
-  return { marketState, liquidityDays, leaders, risingPicks, failed };
+  const current = (recentTurnover.data as StateRow[] | null) ?? [];
+  const latest = current[0]?.effective_market_date;
+  const leadersDelayed = typeof latest === "string" && latest > (leaders[0]?.trade_date ?? "");
+  if (leadersDelayed) {
+    leaders = current.filter((row) => row.effective_market_date === latest).map((row, index) => ({
+      symbol: String(row.symbol),
+      name: String(row.name),
+      sector: row.sector == null ? null : String(row.sector),
+      trade_date: latest,
+      close: num(row.price),
+      volume: num(row.volume),
+      value_egp: num(row.turnover),
+      change_pct: nullableNum(row.change_pct),
+      liquidity_rank: index + 1,
+    }));
+    const leaderFailure = failed.indexOf("leaders");
+    if (leaderFailure !== -1) failed.splice(leaderFailure, 1);
+  }
+  return { marketState, liquidityDays, leaders, leadersDelayed, risingPicks, failed };
 }
