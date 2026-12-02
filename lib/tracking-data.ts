@@ -18,7 +18,7 @@ type QuoteRow = {
 
 const nullable = (value: number | string | null) => (value === null ? null : Number(value));
 
-export type TrackingResult = { ok: true; summary: TrackingSummary } | { ok: false };
+export type TrackingResult = { ok: true; summary: TrackingSummary; latestQuoteAt?: string } | { ok: false };
 
 /** Checks each recommendation against daily bars after its date and today's quote. Never throws. */
 export async function getTracking(recommendations: Recommendation[]): Promise<TrackingResult> {
@@ -63,10 +63,16 @@ export async function getTracking(recommendations: Recommendation[]): Promise<Tr
       });
     }
 
-    const items = recommendations.map((rec) =>
-      classify(rec, barsBySymbol.get(rec.symbol) ?? [], quoteBySymbol.get(rec.symbol) ?? null, HOLDING_SESSIONS),
-    );
-    return { ok: true, summary: summarize(items) };
+    let latestQuoteAt: string | undefined;
+    const items = recommendations.map((rec) => {
+      const quote = quoteBySymbol.get(rec.symbol) ?? null;
+      if (quote?.market_date && quote.market_date > rec.as_of &&
+          (!latestQuoteAt || Date.parse(quote.fetched_at) > Date.parse(latestQuoteAt))) {
+        latestQuoteAt = quote.fetched_at;
+      }
+      return classify(rec, barsBySymbol.get(rec.symbol) ?? [], quote, rec.horizon_days > 0 ? rec.horizon_days : HOLDING_SESSIONS);
+    });
+    return { ok: true, summary: summarize(items), latestQuoteAt };
   } catch (error) {
     console.error("Tracking failed", error);
     return { ok: false };
