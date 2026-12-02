@@ -24,6 +24,14 @@ export default async function StockPage({
       <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link href="/market" className="text-sm font-semibold text-brand hover:underline">← العودة لآخر تحديث السوق</Link>
+          <a
+            href={`https://www.mubasher.info/markets/EGX/stocks/${encodeURIComponent(stock.symbol)}/announcements/`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-sm font-semibold text-brand hover:underline"
+          >
+            إفصاحات السهم على مباشر
+          </a>
           <Link href="/charts" className="text-sm text-muted hover:text-ink">اختيار سهم آخر</Link>
         </div>
         <header className="mb-8">
