@@ -126,7 +126,7 @@ export async function getDashboardData(): Promise<DashboardData> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) throw new Error("Supabase is not configured");
 
-  const [recommendationsResult, runResult, quotesResult, refreshResult] = await Promise.all([
+  const [recommendationsResult, runResult, quotesResult, refreshResult, intradayResult] = await Promise.all([
     supabase.from("top_recommendations").select("*").limit(10),
     supabase
       .from("analysis_runs")
@@ -141,6 +141,7 @@ export async function getDashboardData(): Promise<DashboardData> {
       .in("source", ["egid_delayed", "egid_public_delayed", "tradingview_delayed", "yahoo_delayed", "mixed"])
       .order("updated_at", { ascending: false })
       .limit(1),
+    supabase.from("intraday_rankings").select("*").order("market_date", { ascending: false }).limit(1),
   ]);
 
   if (recommendationsResult.error || runResult.error) {
@@ -151,16 +152,20 @@ export async function getDashboardData(): Promise<DashboardData> {
   }
 
   const run = (runResult.data?.[0] as RunRow | undefined) ?? null;
-  const rows = (recommendationsResult.data as RecommendationRow[] | null ?? []).map(toRecommendation);
+  const snapshot = intradayResult.data?.[0];
+  const useIntraday = snapshot && Array.isArray(snapshot.picks) && snapshot.picks.length > 0 &&
+    (!run?.market_date || snapshot.market_date > run.market_date);
+  const selected = useIntraday ? snapshot.picks : recommendationsResult.data;
+  const rows = ((selected ?? []) as RecommendationRow[]).map(toRecommendation);
   const expected = lastExpectedTradingSession();
-  const marketDate = run?.market_date ?? rows[0]?.as_of ?? null;
+  const marketDate = useIntraday ? snapshot.market_date : run?.market_date ?? rows[0]?.as_of ?? null;
   const refreshRow = refreshResult.data?.[0] as MarketRefreshRow | undefined;
 
   return {
     recommendations: rows,
-    stats: buildStats(rows, run?.universe_size ?? null),
+    stats: buildStats(rows, useIntraday ? snapshot.universe_size : run?.universe_size ?? null),
     asOf: rows[0]?.as_of ?? marketDate,
-    lastRunAt: run?.finished_at ?? null,
+    lastRunAt: useIntraday ? snapshot.calculated_at : run?.finished_at ?? null,
     marketDate,
     expectedSession: expected,
     isStale: !marketDate || marketDate < expected,

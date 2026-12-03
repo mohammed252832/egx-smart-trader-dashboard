@@ -51,7 +51,7 @@ jobs:
           EGX_UNIVERSE_CONFIG: ${{ secrets.EGX_UNIVERSE_CONFIG || 'engine/config/universe.json' }}
           EGX_SIGNALS_CONFIG: ${{ secrets.EGX_SIGNALS_CONFIG || 'engine/config/signals.json' }}
           EGX_HISTORY_DAYS: ${{ secrets.EGX_HISTORY_DAYS || '400' }}
-          EGX_HORIZON_DAYS: ${{ secrets.EGX_HORIZON_DAYS || '3' }}
+          EGX_HORIZON_DAYS: "3"
           EGX_FORCE_PUBLISH: ${{ inputs.recompute_latest && 'true' || 'false' }}
           EGX_TOP_N: ${{ secrets.EGX_TOP_N || '10' }}
           EGX_MODEL_VERSION: ${{ secrets.EGX_MODEL_VERSION || 'xgboost-v1' }}

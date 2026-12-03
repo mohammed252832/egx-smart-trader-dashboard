@@ -294,6 +294,7 @@ export default async function Page() {
     liveQuotes,
     marketRefresh,
   } = dashboard;
+  const forecastSessions = recommendations[0]?.horizon_days ?? 3;
   const quoteBySymbol = new Map(liveQuotes.map((quote) => [quote.symbol, quote]));
   const delayMinutes = marketRefresh?.delay_seconds === null || marketRefresh?.delay_seconds === undefined
     ? null
@@ -310,7 +311,7 @@ export default async function Page() {
           <div>
             <h1 className="text-3xl font-bold">محلل أسهم البورصة المصرية</h1>
             <p className="mt-2 text-sm text-muted">
-              أفضل الفرص المتوقعة خلال {HOLDING_SESSIONS} جلسات · تاريخ السوق: {marketDate ?? "—"}
+              أفضل الفرص المتوقعة خلال {forecastSessions} جلسات · تاريخ السوق: {marketDate ?? "—"}
               <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
             </p>
             <p className="mt-1 text-xs text-muted">
@@ -429,10 +430,10 @@ export default async function Page() {
         <section className="card mb-6 overflow-hidden" aria-labelledby="top-picks-title">
           <SectionHead
             title="أهم 10 أسهم مرشحة للصعود"
-            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. النموذج يقدّر الصعود خلال ${HOLDING_SESSIONS} جلسات.`}
-            badge={`فترة الاحتفاظ: حتى ${HOLDING_SESSIONS} جلسات`}
+            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. النموذج يقدّر الصعود خلال ${forecastSessions} جلسات.`}
+            badge={`أفق التوقع: ${forecastSessions} جلسات`}
           />
-          <HoldingWindowBanner />
+          {forecastSessions === HOLDING_SESSIONS && <HoldingWindowBanner />}
           {isEmpty ? (
             <p className="p-10 text-center text-sm text-muted">لا توجد توصيات منشورة بعد. شغّل محرك التحليل أو راجع إعدادات Supabase.</p>
           ) : (
@@ -488,7 +489,7 @@ export default async function Page() {
           <div className="card p-6">
             <h3 className="mb-3 font-bold">محرك التحليل الذكي</h3>
             <p className="text-sm leading-7 text-muted">
-              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود خلال {HOLDING_SESSIONS} جلسات، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
+              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود خلال {forecastSessions} جلسات، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
             </p>
             <p className="mt-4 text-sm text-warn">● يعمل عبر GitHub Actions</p>
           </div>
