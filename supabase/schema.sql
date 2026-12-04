@@ -58,6 +58,7 @@ create table if not exists public.recommendations (
   risk_pct numeric(8, 4) not null,
   reward_risk numeric(8, 4) not null,
   score numeric(8, 4) not null,
+  quant_metrics jsonb,
   probability numeric(8, 4),
   confidence numeric(8, 4),
   signal text not null,
@@ -137,7 +138,8 @@ select
   r.signal,
   r.sources,
   o.return_pct,
-  o.outcome
+  o.outcome,
+  r.quant_metrics
 from public.recommendations as r
 join public.stocks as s on s.symbol = r.symbol
 left join public.recommendation_outcomes as o

@@ -1,3 +1,4 @@
+import { QuantSummary } from "@/app/quant-summary";
 import Link from "next/link";
 import { AutoRefresh } from "@/app/auto-refresh";
 import { getInsights } from "@/lib/insights";
@@ -198,7 +199,7 @@ function PickRows({
                       </p>
                     )}
                   </td>
-                  <td className="p-4 text-up">{money(row.target_price)}</td>
+                  <td className="p-4 text-up">{money(row.target_price)}<QuantSummary metrics={row} /></td>
                   <td className="p-4 text-down">{money(row.stop_loss)}</td>
                   <td className="p-4 text-up">{percent(row.upside_pct)}</td>
                   <td className="p-4 text-down">{percent(row.risk_pct)}</td>
@@ -241,6 +242,7 @@ function PickRows({
               <div><dt className="text-xs text-muted">الاحتمال</dt><dd className="mt-1 font-semibold">{row.probability === null ? "—" : percent(row.probability * 100)}</dd></div>
               <div><dt className="text-xs text-muted">القوة</dt><dd className="mt-1 font-semibold">{money(row.score)}</dd></div>
             </dl>
+            <QuantSummary metrics={row} />
           </li>
         ))}
       </ul>

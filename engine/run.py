@@ -25,6 +25,7 @@ from .features import FEATURE_COLUMNS, build_features
 from .model import predict_probability, train_model
 from .model_report import write_model_report
 from .quality import apply_universe_filters, filter_bars
+from .quant_drift_kelly import size_recommendations
 from .repository import SupabaseRepository
 from .risk import TradePlan, build_plan
 
@@ -283,6 +284,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
             if rows:
                 repo.upsert("price_bars", rows, "symbol,trade_date,source")
 
+        quant = size_recommendations(top, feature_frames, config.horizon_days, as_of)
         repo.insert(
             "recommendations",
             [
@@ -297,6 +299,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
                     "upside_pct": plan.upside_pct,
                     "risk_pct": plan.risk_pct,
                     "reward_risk": plan.reward_risk,
+                    "quant_metrics": quant[symbol],
                     "score": plan.score,
                     "probability": plan.probability,
                     "confidence": plan.confidence,

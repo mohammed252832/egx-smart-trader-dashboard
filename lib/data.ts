@@ -3,7 +3,10 @@ import { getSupabaseServerClient } from "./supabase";
 import { lastExpectedTradingSession } from "./market-time";
 import type { DashboardData, LiveQuote, MarketRefresh, Recommendation } from "./types";
 
+import { readQuantMetrics } from "./quant-metrics";
+
 type RecommendationRow = {
+  quant_metrics?: unknown;
   id: string;
   symbol: string;
   name: string;
@@ -60,6 +63,7 @@ const nullableNum = (value: number | string | null | undefined): number | null =
 
 function toRecommendation(row: RecommendationRow): Recommendation {
   return {
+    ...readQuantMetrics(row.quant_metrics),
     id: row.id,
     symbol: row.symbol,
     name: row.name,

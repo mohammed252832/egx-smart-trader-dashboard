@@ -1,3 +1,5 @@
+import { QuantSummary } from "@/app/quant-summary";
+import { getDashboardDataOnce } from "@/lib/notices";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AutoRefresh } from "@/app/auto-refresh";
@@ -16,6 +18,8 @@ export default async function StockPage({
   const stock = await getStockChartData(symbol);
   if (!stock) notFound();
 
+  const dashboard = await getDashboardDataOnce();
+  const pick = dashboard.recommendations.find((row) => row.symbol === stock.symbol);
   const sources = [...new Set(stock.bars.flatMap((bar) => bar.sources))];
 
   return (
@@ -39,6 +43,11 @@ export default async function StockPage({
           <h1 className="mt-2 text-3xl font-bold">{stock.name}</h1>
           <p className="mt-2 text-sm text-muted">{stock.sector ?? "قطاع غير متاح"} · آخر {stock.bars.length} شهراً متاحاً</p>
         </header>
+
+        {pick && <section className="card mb-6 p-5">
+          <h2 className="font-semibold">توصية {pick.as_of} · الهدف {pick.target_price} جنيه</h2>
+          <QuantSummary metrics={pick} />
+        </section>}
 
         {stock.bars.length === 0 ? (
           <div className="card p-10 text-center">

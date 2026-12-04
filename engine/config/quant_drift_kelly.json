@@ -1,0 +1,10 @@
+{
+  "process_noise": 0.00001,
+  "measurement_noise": 0.001,
+  "window": 20,
+  "annual_rate": 0.20,
+  "rate_effective_from": "2026-11-01",
+  "rate_source": "https://www.cbe.org.eg/en/economic-research/statistics/overnight-deposit-and-lending-rate",
+  "sessions_per_year": 252,
+  "round_trip_fee": 0.0045
+}

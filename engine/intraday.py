@@ -11,6 +11,7 @@ from .market_time import CAIRO_TZ, is_quote_market_time
 from .model import train_model
 from .providers import Bar
 from .quality import apply_universe_filters, filter_bars
+from .quant_drift_kelly import size_recommendations
 from .repository import SupabaseRepository
 from .run import rank_recommendations
 
@@ -73,7 +74,8 @@ def publish(repo, config, now):
     model = train_model(frames, config)
     ranked = rank_recommendations(frames, model.estimator, config)[:config.top_n]
     names = {r["symbol"]: r["name"] for r in repo.select("stocks", "symbol,name")}
-    picks = [dict(**asdict(plan), symbol=s, name=names.get(s) or s, as_of=str(session),
+    quant = size_recommendations(ranked, frames, config.horizon_days, str(session))
+    picks = [dict(**asdict(plan), quant_metrics=quant[s], symbol=s, name=names.get(s) or s, as_of=str(session),
                   horizon_days=config.horizon_days, id=f"{session}-{s}", outcome=None,
                   return_pct=None, sources=["market_daily_bars", "live_quotes"]) for plan, s in ranked]
     repo.upsert("intraday_rankings", [dict(market_date=str(session), calculated_at=now.isoformat(),

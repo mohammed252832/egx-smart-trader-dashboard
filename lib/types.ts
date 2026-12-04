@@ -1,4 +1,12 @@
-export type Recommendation = {
+export type QuantMetrics = {
+  filteredDrift: number | null;
+  winProbability: number | null;
+  recommendedAllocation: number | null;
+  signalStrength: "Strong Buy" | "Buy" | "Neutral" | "Avoid" | null;
+  netExpectedReturn: number | null;
+};
+
+export type Recommendation = QuantMetrics & {
   id: string;
   symbol: string;
   name: string;
@@ -137,7 +145,7 @@ export type LiquidityLeader = {
   liquidity_rank: number;
 };
 
-export type LiquidRisingPick = {
+export type LiquidRisingPick = QuantMetrics & {
   id: string;
   symbol: string;
   name: string;

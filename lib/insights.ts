@@ -1,4 +1,5 @@
 import "server-only";
+import { readQuantMetrics } from "./quant-metrics";
 
 import { connection } from "next/server";
 import { getSupabaseServerClient } from "./supabase";
@@ -93,6 +94,7 @@ export async function getInsights(): Promise<Insights> {
   }));
 
   const risingPicks = ((picksResult.data as StateRow[] | null) ?? []).map((row): LiquidRisingPick => ({
+    ...readQuantMetrics(row.quant_metrics),
     id: String(row.id),
     symbol: String(row.symbol),
     name: String(row.name),
