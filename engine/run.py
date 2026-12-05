@@ -201,6 +201,8 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
         repo.upsert("price_bars", merged_rows, "symbol,trade_date,source")
 
         as_of = max(frame["trade_date"].max() for frame in eligible.values()).date().isoformat()
+        eligible = {symbol: frame for symbol, frame in eligible.items()
+                    if frame["trade_date"].max().date().isoformat() == as_of}
         previous_market_date = _last_market_date(repo)
         if previous_market_date and (
             as_of < previous_market_date
@@ -229,6 +231,8 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
             LOG.info("No new trading session (%s); skipped publishing", as_of)
             return 0
 
+        if len(eligible) < max(config.top_n, config.universe.minimum_universe_size):
+            raise RuntimeError(f"Insufficient eligible symbols for {as_of}: {len(eligible)}")
         feature_frames = {symbol: build_features(frame) for symbol, frame in eligible.items()}
         model = train_model(feature_frames, config)
         LOG.info(

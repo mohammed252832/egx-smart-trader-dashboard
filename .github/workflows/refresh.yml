@@ -5,13 +5,17 @@ on:
   # The refresh command skips outside 10:00-15:00 Cairo time.
   schedule:
     - cron: "*/10 7-13 * * 0-4"
+    - cron: "45 10,13 * * 0-4"
+      timezone: Africa/Cairo
+    - cron: "15 12 * * 0-4"
+      timezone: Africa/Cairo
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: egx-quote-refresh
+  group: egx-quotes-${{ github.event.schedule == '*/10 7-13 * * 0-4' && 'refresh' || 'ranking' }}
   cancel-in-progress: false
 
 jobs:
@@ -57,6 +61,7 @@ jobs:
         run: python -m engine.refresh
 
       - name: Recalculate the session ranking
+        if: github.event.schedule != '*/10 7-13 * * 0-4'
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

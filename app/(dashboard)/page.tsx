@@ -314,6 +314,8 @@ export default async function Page() {
             <h1 className="text-3xl font-bold">محلل أسهم البورصة المصرية</h1>
             <p className="mt-2 text-sm text-muted">
               أفضل الفرص المتوقعة خلال {forecastSessions} جلسات · تاريخ السوق: {marketDate ?? "—"}
+              <span className="mt-1 block text-xs text-muted">مواعيد تحليل أفضل ١٠ بتوقيت القاهرة في أيام التداول: ١٠:٤٥ صباحًا، ١٢:١٥ ظهرًا، ١:٤٥ ظهرًا، و٤:١٥ عصرًا بعد الإغلاق. يظهر الترتيب عند اكتمال التحليل وتوافر بيانات الجلسة.</span>
+              <a className="text-xs underline" href="https://beta.egx.com.eg/ar/market/market-watch" target="_blank" rel="noreferrer">مراجعة الأسعار على شاشة البورصة المصرية</a>
               <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
             </p>
             <p className="mt-1 text-xs text-muted">

@@ -1,12 +1,9 @@
 name: EGX daily analysis
 
 on:
-  # EGX trades Sunday–Thursday and closes at 14:30 Cairo time.
-  # 13:30 UTC = 15:30 EET (winter) / 16:30 EEST (summer), safely after close.
-  # GitHub cron is UTC-only and cannot follow DST; the later summer offset is
-  # intentional so a single schedule never runs before the Cairo close.
   schedule:
-    - cron: "30 13 * * 0-4"
+    - cron: "15 16 * * 0-4"
+      timezone: Africa/Cairo
   workflow_dispatch:
     inputs:
       recompute_latest:
@@ -58,6 +55,8 @@ jobs:
           EGX_REQUEST_TIMEOUT: ${{ secrets.EGX_REQUEST_TIMEOUT || '20' }}
           EGX_PROVIDERS: ${{ secrets.EGX_PROVIDERS || 'DATACEDAR,EGID,BORSA,EGX,OANOR,EGXNEWS' }}
 
+          EGX_TRADINGVIEW_ENABLED: ${{ secrets.EGX_TRADINGVIEW_ENABLED || 'true' }}
+          EGX_TRADINGVIEW_SCANNER_URL: ${{ secrets.EGX_TRADINGVIEW_SCANNER_URL || 'https://scanner.tradingview.com/egypt/scan' }}
           EGX_YAHOO_ENABLED: ${{ secrets.EGX_YAHOO_ENABLED || 'true' }}
           EGX_YAHOO_UNIVERSE_URL: ${{ secrets.EGX_YAHOO_UNIVERSE_URL || 'https://ticker.egidegypt.com/api/Feed/GetAllMarketWatchNames' }}
           EGX_YAHOO_RANGE: ${{ secrets.EGX_YAHOO_RANGE || '2y' }}

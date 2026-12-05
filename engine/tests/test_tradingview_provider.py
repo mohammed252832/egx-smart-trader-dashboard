@@ -17,6 +17,17 @@ class TradingViewProviderTests(unittest.TestCase):
         response.json.return_value = {"data": rows}
         return response
 
+    def test_daily_fallback_uses_completed_dated_bars_only(self) -> None:
+        stamp = self.source_time.timestamp()
+        rows = [{"s": "EGX:COMI", "d": [10, 12, 9, 11, 500, stamp]},
+                {"s": "EGX:ETEL", "d": [10, 12, 9, 15, 500, stamp]}]
+        self.provider.session.post = Mock(return_value=self.response(rows))
+        symbols = ("COMI", "ETEL")
+        self.assertFalse(self.provider.fetch_completed_bars(symbols, self.source_time))
+        bars = self.provider.fetch_completed_bars(symbols, self.source_time.replace(hour=17))
+        self.assertEqual(set(bars), {"COMI"})
+        self.assertEqual(bars["COMI"].trade_date, self.source_time.date())
+
     def test_bulk_quotes_are_normalised(self) -> None:
         row = {
             "s": "EGX:COMI",

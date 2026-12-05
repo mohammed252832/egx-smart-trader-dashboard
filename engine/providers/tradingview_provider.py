@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import math
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import requests
 
-from .base import Quote, QuoteBatch
+from .base import Bar, Quote, QuoteBatch
 
 DEFAULT_SCANNER_URL = "https://scanner.tradingview.com/egypt/scan"
 CAIRO_TZ = ZoneInfo("Africa/Cairo")
@@ -73,6 +73,53 @@ class TradingViewQuoteProvider:
         self.chunk_size = max(1, min(200, chunk_size))
         self.session = requests.Session()
 
+    def _scan(self, chunk, columns):
+        response = self.session.post(
+            self.scanner_url,
+            json={
+                "symbols": {"tickers": [f"EGX:{symbol}" for symbol in chunk]},
+                "columns": columns,
+            },
+            headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
+            timeout=self.timeout,
+        )
+        if not response.ok:
+            raise RuntimeError(f"TradingView scanner failed ({response.status_code})")
+        try:
+            payload = response.json()
+        except ValueError as exc:
+            raise RuntimeError("TradingView scanner returned invalid JSON") from exc
+        rows = payload.get("data") if isinstance(payload, dict) else None
+        if not isinstance(rows, list):
+            raise RuntimeError("TradingView scanner response did not contain quote rows")
+
+        return rows
+
+    def fetch_completed_bars(self, symbols, now):
+        columns = ["open", "high", "low", "close", "volume", "time"]
+        local = now.astimezone(CAIRO_TZ)
+        bars = {}
+        for start in range(0, len(symbols), self.chunk_size):
+            chunk = symbols[start:start + self.chunk_size]
+            for row in self._scan(chunk, columns):
+                if not isinstance(row, dict):
+                    continue
+                symbol = _symbol(row.get("s"))
+                values = row.get("d")
+                if symbol not in chunk or not isinstance(values, list) or len(values) != len(columns):
+                    continue
+                opened, high, low, close, volume = map(_positive, values[:5])
+                stamp = _timestamp(values[5])
+                if None in (opened, high, low, close, volume, stamp):
+                    continue
+                day = stamp.date()
+                if (day.weekday() in (4, 5) or day > local.date() or day < local.date() - timedelta(days=7)
+                        or (day == local.date() and local.hour < 16)
+                        or not low <= min(opened, close) <= max(opened, close) <= high):
+                    continue
+                bars[symbol] = Bar(day, opened, high, low, close, int(volume))
+        return bars
+
     def fetch_quotes(self, symbols: tuple[str, ...]) -> QuoteBatch:
         requested = tuple(dict.fromkeys(symbol.strip().upper().removesuffix(".CA") for symbol in symbols if symbol.strip()))
         if not requested:
@@ -82,25 +129,7 @@ class TradingViewQuoteProvider:
         errors: list[str] = []
         for start in range(0, len(requested), self.chunk_size):
             chunk = requested[start : start + self.chunk_size]
-            response = self.session.post(
-                self.scanner_url,
-                json={
-                    "symbols": {"tickers": [f"EGX:{symbol}" for symbol in chunk]},
-                    "columns": COLUMNS,
-                },
-                headers={"User-Agent": "Mozilla/5.0", "Content-Type": "application/json"},
-                timeout=self.timeout,
-            )
-            if not response.ok:
-                raise RuntimeError(f"TradingView scanner failed ({response.status_code})")
-            try:
-                payload = response.json()
-            except ValueError as exc:
-                raise RuntimeError("TradingView scanner returned invalid JSON") from exc
-            rows = payload.get("data") if isinstance(payload, dict) else None
-            if not isinstance(rows, list):
-                raise RuntimeError("TradingView scanner response did not contain quote rows")
-
+            rows = self._scan(chunk, COLUMNS)
             returned: set[str] = set()
             for row in rows:
                 if not isinstance(row, dict):

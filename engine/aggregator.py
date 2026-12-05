@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timezone
+
+from .providers.tradingview_provider import TradingViewQuoteProvider
 from typing import Any
 
 import pandas as pd
@@ -107,20 +109,34 @@ def collect(config: Config) -> Collected:
             elif collected.source_rows[provider.name] == 0:
                 collected.source_errors[provider.name] = "no rows returned"
 
-    # Quote-only providers are collected after a history provider has revealed
-    # the real trading date, so their bars are not stamped with a fetch time.
     deferred = [provider for provider in providers if provider.needs_trade_date]
     fetch_histories([provider for provider in providers if not provider.needs_trade_date])
 
-    trade_date = _resolve_trade_date(collected.raw_bars)
-    if deferred:
-        if trade_date is None:
-            for provider in deferred:
-                provider.last_error = "no history provider supplied a trade date"
-        else:
-            for provider in deferred:
-                provider.bind_trade_date(trade_date)
-            fetch_histories(deferred)
+    if config.tradingview_enabled:
+        name = "tradingview_daily"
+        collected.source_rows[name] = 0
+        provider = TradingViewQuoteProvider(config.tradingview_scanner_url, config.request_timeout,
+                                            chunk_size=config.tradingview_chunk_size)
+        try:
+            latest = provider.fetch_completed_bars(symbols, datetime.now(timezone.utc))
+            supplemental = {}
+            for symbol, bar in latest.items():
+                last = max((b.trade_date for source in collected.raw_bars.values()
+                            for b in source.get(symbol, [])), default=date.min)
+                if bar.trade_date > last:
+                    supplemental[symbol] = [bar]
+                    collected.sources_by_symbol.setdefault(symbol, []).append(name)
+            collected.raw_bars[name] = supplemental
+            collected.source_rows[name] = len(supplemental)
+            if not latest:
+                collected.source_errors[name] = "no completed dated bars"
+        except Exception as exc:
+            collected.source_errors[name] = str(exc)
+
+    # An undated snapshot cannot establish the session for a daily OHLCV bar.
+    for provider in deferred:
+        collected.source_rows[provider.name] = 0
+        collected.source_errors[provider.name] = "universe only; quotes have no session date"
 
     for prefix in config.provider_prefixes:
         name = f"http_{prefix.lower()}"
@@ -134,15 +150,6 @@ def collect(config: Config) -> Collected:
             collected.source_errors[name] = "not configured"
 
     return collected
-
-
-def _resolve_trade_date(raw_bars: dict[str, dict[str, list[Bar]]]) -> date | None:
-    """Pick the latest real session from a history provider (Yahoo preferred)."""
-    for name in ("yahoo", *raw_bars):
-        dates = [bar.trade_date for bars in raw_bars.get(name, {}).values() for bar in bars]
-        if dates:
-            return max(dates)
-    return None
 
 
 def aggregate_bars(raw_bars: dict[str, dict[str, list[Bar]]]) -> dict[str, pd.DataFrame]:
