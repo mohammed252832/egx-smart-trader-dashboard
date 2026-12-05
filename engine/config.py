@@ -192,7 +192,7 @@ def load_signals_config(path: Path = DEFAULT_SIGNALS_CONFIG) -> SignalsConfig:
 
     return SignalsConfig(
         model=ModelConfig(
-            label_target_pct=max(0.1, float(model.get("label_target_pct", 2.0))),
+            label_target_pct=max(0.1, float(model.get("label_target_pct", 1.0))),
             train_fraction=min(0.95, max(0.5, float(model.get("train_fraction", 0.8)))),
             purge_sessions=max(0, int(model.get("purge_sessions", 3))),
             min_training_rows=max(50, int(model.get("min_training_rows", 150))),

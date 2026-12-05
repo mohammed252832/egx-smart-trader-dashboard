@@ -47,7 +47,7 @@ def build_training_frame(
         part = part.dropna(subset=["forward_return"])
         if part.empty:
             continue
-        part["label"] = (part["forward_return"] >= target_pct).astype(int)
+        part["label"] = (part["forward_return"].round(10) >= target_pct).astype(int)
         part["symbol"] = symbol
         pieces.append(part)
 

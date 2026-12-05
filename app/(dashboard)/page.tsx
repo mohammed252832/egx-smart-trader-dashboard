@@ -422,7 +422,7 @@ export default async function Page() {
         <section className="card mb-6 overflow-hidden" aria-labelledby="top-picks-title">
           <SectionHead
             title="أهم 10 أسهم مرشحة للصعود"
-            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. الاحتمال هو فرصة إغلاق السهم أعلى من سعره المرجعي بنسبة ٢٪ على الأقل عند ${forecastClose}.`}
+            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. الاحتمال هو فرصة إغلاق السهم أعلى من سعره المرجعي بنسبة ${forecastSessions === 1 ? "١٪" : "٢٪"} على الأقل عند ${forecastClose}.`}
             badge={`أفق التوقع: ${forecastClose}`}
           />
           {isEmpty ? (
