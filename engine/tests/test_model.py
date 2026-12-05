@@ -9,7 +9,7 @@ import pandas as pd
 
 from engine.config import Config
 from engine.features import build_features
-from engine.model import train_model
+from engine.model import build_training_frame, train_model
 
 
 def test_config() -> Config:
@@ -18,6 +18,16 @@ def test_config() -> Config:
 
 
 class ModelTests(unittest.TestCase):
+    def test_next_session_close_defines_the_two_percent_label(self) -> None:
+        config = test_config()
+        self.assertEqual((config.horizon_days, config.target_pct), (1, 2.0))
+        from engine.features import FEATURE_COLUMNS
+        frame = pd.DataFrame(0.0, index=range(4), columns=FEATURE_COLUMNS)
+        frame["trade_date"] = pd.to_datetime(["2026-12-03", "2026-12-06", "2026-12-07", "2026-12-08"])
+        frame["close"] = [100, 101, 105, 99]
+        labels = build_training_frame({"TEST": frame}, config.horizon_days, config.target_pct)
+        self.assertEqual(labels["label"].tolist(), [0, 1, 0])
+
     def test_training_uses_purged_chronological_split(self) -> None:
         config = test_config()
         dates = pd.bdate_range("2024-01-01", periods=400)

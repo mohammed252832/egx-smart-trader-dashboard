@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AutoRefresh } from "@/app/auto-refresh";
 import { getInsights } from "@/lib/insights";
 import { getDashboardDataOnce, getTrackingOnce } from "@/lib/notices";
-import { currentHoldingWindow, HOLDING_SESSIONS, PHASE_LABEL } from "@/lib/holding";
+import { HOLDING_SESSIONS } from "@/lib/holding";
 import { formatCairoDateTime } from "@/lib/market-time";
 import type { TrackingResult } from "@/lib/tracking-data";
 import type { Tracked, TrackStatus } from "@/lib/tracking";
@@ -85,19 +85,6 @@ function TrackBadge({ item }: { item: Tracked | undefined }) {
   return <span className={`mt-1.5 inline-block rounded-md px-2 py-0.5 text-[11px] font-bold ${badge.style}`}>{badge.text}</span>;
 }
 
-function HoldingWindowBanner() {
-  const period = currentHoldingWindow();
-  return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-page/50 px-5 py-3 text-sm sm:px-6">
-      <span className="font-semibold text-brand">فترة الاحتفاظ {HOLDING_SESSIONS} جلسات</span>
-      <span className="text-muted">
-        من <b className="text-ink">{period.startLabel}</b> الساعة 9:00 ص إلى <b className="text-ink">{period.endLabel}</b> الساعة 2:30 م بتوقيت القاهرة
-      </span>
-      <span className="rounded-md bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">{PHASE_LABEL[period.phase]}</span>
-    </div>
-  );
-}
-
 function TargetCard({ result }: { result: TrackingResult }) {
   if (!result.ok) {
     return (
@@ -139,7 +126,7 @@ function TargetCard({ result }: { result: TrackingResult }) {
         </ul>
       )}
       <p className="mt-4 text-[11px] leading-5 text-muted">
-        مفتوحة {summary.open} · ضُرب الوقف {summary.stopped} · انتهت المدة {summary.expired}. يُحتسب لمس الهدف خلال {HOLDING_SESSIONS} جلسات بعد التوصية، وبأسعار متأخرة.
+        مفتوحة {summary.open} · ضُرب الوقف {summary.stopped} · انتهت المدة {summary.expired}. يُحتسب لمس الهدف خلال المدة المسجّلة لكل توصية، وبأسعار متأخرة.
       </p>
     </div>
   );
@@ -296,7 +283,8 @@ export default async function Page() {
     liveQuotes,
     marketRefresh,
   } = dashboard;
-  const forecastSessions = recommendations[0]?.horizon_days ?? 3;
+  const forecastSessions = recommendations[0]?.horizon_days ?? HOLDING_SESSIONS;
+  const forecastClose = forecastSessions === 1 ? "إغلاق الجلسة التالية" : `إغلاق الجلسة رقم ${forecastSessions} بعد التوصية`;
   const quoteBySymbol = new Map(liveQuotes.map((quote) => [quote.symbol, quote]));
   const delayMinutes = marketRefresh?.delay_seconds === null || marketRefresh?.delay_seconds === undefined
     ? null
@@ -313,7 +301,7 @@ export default async function Page() {
           <div>
             <h1 className="text-3xl font-bold">محلل أسهم البورصة المصرية</h1>
             <p className="mt-2 text-sm text-muted">
-              أفضل الفرص المتوقعة خلال {forecastSessions} جلسات · تاريخ السوق: {marketDate ?? "—"}
+              أفضل الفرص المتوقعة عند {forecastClose} · تاريخ السوق: {marketDate ?? "—"}
               <span className="mt-1 block text-xs text-muted">مواعيد تحليل أفضل ١٠ بتوقيت القاهرة في أيام التداول: ١٠:٤٥ صباحًا، ١٢:١٥ ظهرًا، ١:٤٥ ظهرًا، و٤:١٥ عصرًا بعد الإغلاق. يظهر الترتيب عند اكتمال التحليل وتوافر بيانات الجلسة.</span>
               <a className="text-xs underline" href="https://beta.egx.com.eg/ar/market/market-watch" target="_blank" rel="noreferrer">مراجعة الأسعار على شاشة البورصة المصرية</a>
               <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
@@ -434,10 +422,9 @@ export default async function Page() {
         <section className="card mb-6 overflow-hidden" aria-labelledby="top-picks-title">
           <SectionHead
             title="أهم 10 أسهم مرشحة للصعود"
-            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. النموذج يقدّر الصعود خلال ${forecastSessions} جلسات.`}
-            badge={`أفق التوقع: ${forecastSessions} جلسات`}
+            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. الاحتمال هو فرصة إغلاق السهم أعلى من سعره المرجعي بنسبة ٢٪ على الأقل عند ${forecastClose}.`}
+            badge={`أفق التوقع: ${forecastClose}`}
           />
-          {forecastSessions === HOLDING_SESSIONS && <HoldingWindowBanner />}
           {isEmpty ? (
             <p className="p-10 text-center text-sm text-muted">لا توجد توصيات منشورة بعد. شغّل محرك التحليل أو راجع إعدادات Supabase.</p>
           ) : (
@@ -493,7 +480,7 @@ export default async function Page() {
           <div className="card p-6">
             <h3 className="mb-3 font-bold">محرك التحليل الذكي</h3>
             <p className="text-sm leading-7 text-muted">
-              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود خلال {forecastSessions} جلسات، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
+              Pandas لتجهيز المؤشرات الفنية، وXGBoost لتقدير احتمال الصعود عند {forecastClose}، مع دمج أسعار من أكثر من مصدر قبل إصدار التوصية.
             </p>
             <p className="mt-4 text-sm text-warn">● يعمل عبر GitHub Actions</p>
           </div>
@@ -502,7 +489,7 @@ export default async function Page() {
             <p className="text-sm leading-7 text-muted">
               سعر الدخول والهدف ووقف الخسارة تُحسب من متوسط المدى الحقيقي ATR، وتُخزّن النتائج في Supabase لتقييم دقتها تلقائياً.
             </p>
-            <p className="mt-4 text-sm text-warn">● تقييم بعد {HOLDING_SESSIONS} جلسات</p>
+            <p className="mt-4 text-sm text-warn">● تقييم التوصية بعد اكتمال مدتها</p>
           </div>
         </div>
 

@@ -65,5 +65,4 @@ jobs:
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          EGX_HORIZON_DAYS: "3"
         run: python -m engine.intraday

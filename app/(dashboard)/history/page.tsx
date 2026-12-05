@@ -82,7 +82,7 @@ export default async function HistoryPage({ searchParams }: {
               <tr key={row.id} className="border-b border-line last:border-0">
                 <td className="p-3"><Link href={"/stocks/" + encodeURIComponent(row.symbol)} className="font-bold text-brand">{row.symbol}</Link></td>
                 <td className="p-3" dir="ltr">{row.as_of}</td>
-                <td className="p-3">{number.format(row.horizon_days)} جلسات</td>
+                <td className="p-3">{row.horizon_days === 1 ? "جلسة واحدة" : `${number.format(row.horizon_days)} جلسات`}</td>
                 {[row.entry_price, row.target_price, row.stop_loss].map((value, index) => <td key={index} className="p-3">{number.format(Number(value))}</td>)}
                 <td className="p-3">{labels[outcome(row)]}</td>
               </tr>

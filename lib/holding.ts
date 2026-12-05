@@ -1,8 +1,8 @@
 /**
- * Holding period: 3 EGX sessions. The weekly window runs Sunday 09:00 to Thursday 14:30 Cairo time.
+ * The weekly window runs Sunday 09:00 to Thursday 14:30 Cairo time.
  * Pure date maths on Cairo calendar parts, so it needs no timezone library.
  */
-export const HOLDING_SESSIONS = 3;
+export const HOLDING_SESSIONS = 1;
 
 export type HoldingPhase = "before" | "open" | "closed";
 
