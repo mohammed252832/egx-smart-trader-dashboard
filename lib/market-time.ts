@@ -10,6 +10,16 @@ const CAIRO_WEEKDAY = new Intl.DateTimeFormat("en-US", {
   weekday: "short",
 });
 
+const CAIRO_TIME = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Africa/Cairo",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** EGX regular session closes at 14:30 Cairo time. */
+const CLOSE_MINUTES = 14 * 60 + 30;
+
 type CairoDay = { date: string; weekday: string };
 
 function cairoDay(value: Date): CairoDay {
@@ -21,9 +31,29 @@ function cairoDay(value: Date): CairoDay {
   };
 }
 
-/** Most recent Cairo weekday that should have produced an EGX session. */
-export function lastExpectedTradingSession(now: Date = new Date()): string {
+function cairoMinutes(value: Date): number {
+  const parts = CAIRO_TIME.formatToParts(value);
+  const get = (type: string) => parts.find((part) => part.type === type)?.value ?? "0";
+  return Number(get("hour")) * 60 + Number(get("minute"));
+}
+
+/**
+ * Most recent Cairo weekday whose EGX session has already closed.
+ * Before the 14:30 close, the previous trading day is returned, so the
+ * dashboard does not flag fresh data as stale on the morning of a session.
+ */
+export function lastCompletedTradingSession(now: Date = new Date()): string {
   const cursor = new Date(now.getTime());
+  const today = cairoDay(cursor);
+  if (
+    today.weekday !== "Fri" &&
+    today.weekday !== "Sat" &&
+    cairoMinutes(cursor) >= CLOSE_MINUTES
+  ) {
+    return today.date;
+  }
+
+  cursor.setUTCDate(cursor.getUTCDate() - 1);
   for (let attempt = 0; attempt < 10; attempt += 1) {
     const day = cairoDay(cursor);
     if (day.weekday !== "Fri" && day.weekday !== "Sat") return day.date;

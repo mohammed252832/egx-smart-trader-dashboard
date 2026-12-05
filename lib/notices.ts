@@ -120,7 +120,7 @@ async function getDataNoticesUncached(): Promise<DataNotice[]> {
         id: "stale",
         level: "warn",
         title: "البيانات أقدم من آخر جلسة",
-        body: `البيانات المعروضة أقدم من آخر جلسة متوقعة (${expectedSession ?? "—"}). قد يكون تشغيل التحليل متأخراً أو يوم عطلة؛ تحقق من تبويب Actions.`,
+        body: `البيانات المعروضة أقدم من آخر جلسة مكتملة (${expectedSession ?? "—"}). قد يكون تشغيل التحليل متأخراً أو يوم عطلة؛ تحقق من تبويب Actions.`,
       });
     }
 

@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { getSupabaseServerClient } from "./supabase";
-import { lastExpectedTradingSession } from "./market-time";
+import { lastCompletedTradingSession } from "./market-time";
 import type { DashboardData, LiveQuote, MarketRefresh, Recommendation } from "./types";
 
 import { readQuantMetrics } from "./quant-metrics";
@@ -112,14 +112,10 @@ function toMarketRefresh(row: MarketRefreshRow): MarketRefresh {
 }
 
 function buildStats(rows: Recommendation[], analyzed: number | null): DashboardData["stats"] {
-  const outcomes = rows.filter((row) => row.outcome === "win" || row.outcome === "loss");
   return {
     analyzed,
     avgUpside: rows.length
       ? rows.reduce((sum, row) => sum + row.upside_pct, 0) / rows.length
-      : 0,
-    winRate: outcomes.length
-      ? (outcomes.filter((row) => row.outcome === "win").length / outcomes.length) * 100
       : null,
   };
 }
@@ -161,7 +157,7 @@ export async function getDashboardData(): Promise<DashboardData> {
     (!run?.market_date || snapshot.market_date > run.market_date);
   const selected = useIntraday ? snapshot.picks : recommendationsResult.data;
   const rows = ((selected ?? []) as RecommendationRow[]).map(toRecommendation);
-  const expected = lastExpectedTradingSession();
+  const expected = lastCompletedTradingSession();
   const marketDate = useIntraday ? snapshot.market_date : run?.market_date ?? rows[0]?.as_of ?? null;
   const refreshRow = refreshResult.data?.[0] as MarketRefreshRow | undefined;
 

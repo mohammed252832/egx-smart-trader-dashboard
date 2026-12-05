@@ -19,8 +19,8 @@ export default async function HistoryPage({ searchParams }: {
   const invalid = !/^[A-Z0-9]{0,12}$/.test(symbol) || (month !== "" && !/^[1-9][0-9]{3}-(0[1-9]|1[0-2])$/.test(month));
   const client = await getSupabaseServerClient();
   const query = client?.from("recommendations")
-    .select("id,symbol,as_of,horizon_days,entry_price,target_price,stop_loss,result:recommendation_outcomes(outcome)")
-    .order("as_of", { ascending: false }).order("id", { ascending: false });
+    .select("id,symbol,as_of,created_at,horizon_days,entry_price,target_price,stop_loss,result:recommendation_outcomes(outcome)")
+    .order("as_of", { ascending: false }).order("created_at", { ascending: false });
   if (query && !invalid && symbol) query.eq("symbol", symbol);
   if (query && !invalid && month) {
     const next = new Date(month + "-01T00:00:00Z");
@@ -47,9 +47,23 @@ export default async function HistoryPage({ searchParams }: {
     const value = (Array.isArray(row.result) ? row.result[0] : row.result) as Result | null | undefined;
     return value?.outcome ?? "open";
   };
-  const evaluated = rows.filter((row) => outcome(row) !== "open").length;
-  const won = rows.filter((row) => outcome(row) === "win").length;
-  const pages = Math.max(1, Math.ceil(rows.length / 50));
+  // Re-runs can publish the same symbol more than once for a market date. Keep the
+  // most recent row per (as_of, symbol) so the summary is not inflated by duplicates.
+  const uniqueRows = (() => {
+    const latest = new Map<string, Row>();
+    for (const row of rows) {
+      const key = `${row.as_of}|${row.symbol}`;
+      const current = latest.get(key);
+      if (!current || row.created_at > current.created_at) latest.set(key, row);
+    }
+    return [...latest.values()].sort((a, b) =>
+      a.as_of === b.as_of ? b.created_at.localeCompare(a.created_at) : b.as_of.localeCompare(a.as_of),
+    );
+  })();
+  const duplicates = rows.length - uniqueRows.length;
+  const evaluated = uniqueRows.filter((row) => outcome(row) !== "open").length;
+  const won = uniqueRows.filter((row) => outcome(row) === "win").length;
+  const pages = Math.max(1, Math.ceil(uniqueRows.length / 50));
   const requested = Number(input("page") ?? 1);
   const page = Number.isSafeInteger(requested) ? Math.max(1, Math.min(pages, requested)) : 1;
   const href = (index: number) => "/history?" + new URLSearchParams({ symbol, month, page: String(index) });
@@ -68,17 +82,20 @@ export default async function HistoryPage({ searchParams }: {
       </form>
       {unavailable || invalid ? <p role="alert" className="card p-4">{invalid ? "أدخل رمز سهم أو شهرًا صالحًا." : "تعذّر تحميل تاريخ التوصيات. حاول مرة أخرى."}</p> : <>
         <section aria-label="ملخص النتائج" className="grid gap-3 sm:grid-cols-3">
-          {[["تم تقييمها", number.format(evaluated)], ["بانتظار التقييم", number.format(rows.length - evaluated)],
+          {[["تم تقييمها", number.format(evaluated)], ["بانتظار التقييم", number.format(uniqueRows.length - evaluated)],
             ["نسبة النجاح من التوصيات المقيّمة", evaluated ? percent.format(won / evaluated) : "—"]].map(([label, value]) => (
             <div key={label} className="card p-4"><p className="text-sm text-muted">{label}</p><p className="mt-2 text-xl font-bold">{value}</p></div>
           ))}
         </section>
-        {rows.length === 0 ? <p className="card p-4">لا توجد توصيات مطابقة.</p> : <div className="card overflow-x-auto">
+        {duplicates > 0 && <p className="text-xs leading-6 text-muted">
+          أُزيلت {number.format(duplicates)} صفوف مكررة ناتجة عن إعادة تشغيل التحليل لنفس الجلسة؛ يُحتسب أحدث صف لكل سهم في كل جلسة.
+        </p>}
+        {uniqueRows.length === 0 ? <p className="card p-4">لا توجد توصيات مطابقة.</p> : <div className="card overflow-x-auto">
           <table className="w-full whitespace-nowrap text-right text-sm">
             <thead className="border-b border-line text-muted"><tr>
               {["السهم", "جلسة التوصية", "مدة الاحتفاظ", "الدخول", "الهدف", "الوقف", "النتيجة"].map((label) => <th key={label} scope="col" className="p-3">{label}</th>)}
             </tr></thead>
-            <tbody>{rows.slice((page - 1) * 50, page * 50).map((row) => (
+            <tbody>{uniqueRows.slice((page - 1) * 50, page * 50).map((row) => (
               <tr key={row.id} className="border-b border-line last:border-0">
                 <td className="p-3"><Link href={"/stocks/" + encodeURIComponent(row.symbol)} className="font-bold text-brand">{row.symbol}</Link></td>
                 <td className="p-3" dir="ltr">{row.as_of}</td>

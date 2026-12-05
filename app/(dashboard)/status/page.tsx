@@ -17,7 +17,7 @@ export default async function StatusPage() {
   const rows: Array<[string, string]> = summary
     ? [
         ["تاريخ آخر جلسة محلَّلة", summary.marketDate ?? "—"],
-        ["آخر جلسة متوقعة", summary.expectedSession ?? "—"],
+        ["آخر جلسة مكتملة", summary.expectedSession ?? "—"],
         ["آخر تشغيل ناجح للتحليل", formatCairoDateTime(summary.lastRunAt)],
         ["آخر تحديث ناجح للأسعار", formatCairoDateTime(summary.marketRefresh?.last_success_at ?? null)],
         ["وقت بيانات المصدر", formatCairoDateTime(summary.marketRefresh?.source_timestamp ?? null)],

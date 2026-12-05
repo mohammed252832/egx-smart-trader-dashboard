@@ -29,9 +29,33 @@ export type Recommendation = QuantMetrics & {
 
 export type DashboardStats = {
   analyzed: number | null;
-  avgUpside: number;
-  winRate: number | null;
+  /** Average distance from entry to target for the current picks, not a realised return. */
+  avgUpside: number | null;
 };
+
+export type PerformanceStats = {
+  /** One row per symbol and recommendation date, after removing duplicate runs. */
+  uniqueTrades: number;
+  wins: number;
+  losses: number;
+  flats: number;
+  /** Wins divided by decided trades (wins + losses); flats are excluded. */
+  winRate: number | null;
+  /** Wins divided by all evaluated trades, treating flats as non-wins. */
+  winRateIncludingFlats: number | null;
+  /** Mean realised return in percent, before transaction costs. */
+  avgReturn: number | null;
+  targetHits: number;
+  stopHits: number;
+  targetHitRate: number | null;
+  stopHitRate: number | null;
+  firstAsOf: string | null;
+  lastAsOf: string | null;
+};
+
+export type PerformanceResult =
+  | { ok: true; stats: PerformanceStats }
+  | { ok: false };
 
 export type LiveQuote = {
   symbol: string;

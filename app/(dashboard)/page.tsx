@@ -1,13 +1,20 @@
-import { QuantSummary } from "@/app/quant-summary";
 import Link from "next/link";
 import { AutoRefresh } from "@/app/auto-refresh";
 import { getInsights } from "@/lib/insights";
 import { getDashboardDataOnce, getTrackingOnce } from "@/lib/notices";
+import { getPerformance } from "@/lib/performance-data";
 import { HOLDING_SESSIONS } from "@/lib/holding";
 import { formatCairoDateTime } from "@/lib/market-time";
 import type { TrackingResult } from "@/lib/tracking-data";
 import type { Tracked, TrackStatus } from "@/lib/tracking";
-import type { LiquidityLeader, LiquidRisingPick, LiveQuote, MarketState, Recommendation } from "@/lib/types";
+import type {
+  LiquidityLeader,
+  LiquidRisingPick,
+  LiveQuote,
+  MarketState,
+  PerformanceResult,
+  Recommendation,
+} from "@/lib/types";
 import { formatEgp, LiquidityBars, MarketStateChart } from "./insight-charts";
 
 export const instant = false;
@@ -132,6 +139,88 @@ function TargetCard({ result }: { result: TrackingResult }) {
   );
 }
 
+function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
+  return (
+    <div className="rounded-lg border border-line/70 bg-raised p-4">
+      <p className="text-xs text-muted">{label}</p>
+      <p className="mt-2 text-2xl font-bold text-brand" dir="ltr">{value}</p>
+      {note && <p className="mt-1 text-[11px] leading-5 text-muted">{note}</p>}
+    </div>
+  );
+}
+
+function PerformancePanel({ result }: { result: PerformanceResult }) {
+  if (!result.ok) {
+    return (
+      <section className="card mb-6 overflow-hidden" aria-labelledby="performance-title">
+        <SectionHead
+          title="أداء التوصيات المنشورة"
+          note="نتائج التوصيات بعد انتهاء فترة الاحتفاظ، مع إزالة تكرار التشغيلات."
+        />
+        <p className="p-8 text-center text-sm text-down">
+          تعذّر تحميل سجل الأداء الآن. لم نعرض أرقاماً بديلة؛ أعد تحميل الصفحة بعد قليل.
+        </p>
+      </section>
+    );
+  }
+
+  const { stats } = result;
+  if (stats.uniqueTrades === 0) {
+    return (
+      <section className="card mb-6 overflow-hidden" aria-labelledby="performance-title">
+        <SectionHead
+          title="أداء التوصيات المنشورة"
+          note="نتائج التوصيات بعد انتهاء فترة الاحتفاظ، مع إزالة تكرار التشغيلات."
+        />
+        <p className="p-8 text-center text-sm text-muted">
+          لا توجد توصيات مقيّمة بعد. ستظهر الأرقام بعد انتهاء فترة الاحتفاظ وتوافر أسعار المتابعة.
+        </p>
+      </section>
+    );
+  }
+
+  const signedPercent = (value: number) => `${value > 0 ? "+" : ""}${percent(value)}`;
+  return (
+    <section className="card mb-6 overflow-hidden" aria-labelledby="performance-title">
+      <SectionHead
+        title="أداء التوصيات المنشورة"
+        note="نتائج التوصيات بعد انتهاء فترة الاحتفاظ، مع احتساب صفقة واحدة لكل سهم في كل جلسة وإزالة تكرار التشغيلات."
+        badge={stats.firstAsOf && stats.lastAsOf ? `${stats.firstAsOf} → ${stats.lastAsOf}` : undefined}
+      />
+      <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-5">
+        <Metric label="صفقات مقيّمة" value={integer.format(stats.uniqueTrades)} note="بعد إزالة التكرار" />
+        <Metric
+          label="نسبة النجاح"
+          value={stats.winRate === null ? "—" : percent(stats.winRate)}
+          note={`${integer.format(stats.wins)} ربح · ${integer.format(stats.losses)} خسارة`}
+        />
+        <Metric
+          label="متوسط العائد المحقق"
+          value={stats.avgReturn === null ? "—" : signedPercent(stats.avgReturn)}
+          note="قبل التكاليف والعمولات"
+        />
+        <Metric
+          label="إصابة الهدف"
+          value={stats.targetHitRate === null ? "—" : percent(stats.targetHitRate)}
+          note={`${integer.format(stats.targetHits)} صفقة`}
+        />
+        <Metric
+          label="ضرب الوقف"
+          value={stats.stopHitRate === null ? "—" : percent(stats.stopHitRate)}
+          note={`${integer.format(stats.stopHits)} صفقة`}
+        />
+      </div>
+      <div className="border-t border-line px-5 py-4 text-xs leading-6 text-muted">
+        <p>
+          نسبة النجاح تحتسب الربح والخسارة فقط، و{integer.format(stats.flats)} صفقة انتهت دون تغير ملحوظ.
+          باعتبارها خسارة تصبح النسبة {stats.winRateIncludingFlats === null ? "—" : percent(stats.winRateIncludingFlats)}.
+        </p>
+        <p className="mt-1">النتائج تاريخية وليست وعداً، ولا تشمل التكاليف أو العمولات.</p>
+      </div>
+    </section>
+  );
+}
+
 function PickRows({
   rows,
   quoteBySymbol,
@@ -151,10 +240,15 @@ function PickRows({
               <th className="p-4 font-semibold">الدخول</th>
               <th className="p-4 font-semibold">الهدف</th>
               <th className="p-4 font-semibold">الوقف</th>
-              <th className="p-4 font-semibold">الصعود</th>
-              <th className="p-4 font-semibold">المخاطرة</th>
-              <th className="p-4 font-semibold">العائد/المخاطرة</th>
-              <th className="p-4 font-semibold">الاحتمال</th>
+              <th className="p-4 font-semibold" title="المسافة من سعر الدخول إلى الهدف، وليست عائداً محققاً.">الصعود ⓘ</th>
+              <th className="p-4 font-semibold" title="المسافة من سعر الدخول إلى وقف الخسارة.">المخاطرة ⓘ</th>
+              <th className="p-4 font-semibold" title="الهدف مقسوماً على المخاطرة.">العائد/المخاطرة ⓘ</th>
+              <th
+                className="p-4 font-semibold"
+                title="تقدير النموذج لاحتمال إغلاق السهم أعلى من سعره المرجعي بنسبة الهدف عند أفق التوقع. ليس ضماناً وليس احتمال الوصول إلى الهدف."
+              >
+                الاحتمال ⓘ
+              </th>
               <th
                 className="p-4 font-semibold"
                 title="درجة مركّبة من احتمال النموذج ونسبة العائد إلى المخاطرة والزخم والحجم. ليست احتمالاً."
@@ -186,7 +280,7 @@ function PickRows({
                       </p>
                     )}
                   </td>
-                  <td className="p-4 text-up">{money(row.target_price)}<QuantSummary metrics={row} /></td>
+                  <td className="p-4 text-up">{money(row.target_price)}</td>
                   <td className="p-4 text-down">{money(row.stop_loss)}</td>
                   <td className="p-4 text-up">{percent(row.upside_pct)}</td>
                   <td className="p-4 text-down">{percent(row.risk_pct)}</td>
@@ -226,10 +320,11 @@ function PickRows({
               <div><dt className="text-xs text-muted">الهدف</dt><dd className="mt-1 font-semibold text-up">{money(row.target_price)}</dd></div>
               <div><dt className="text-xs text-muted">الوقف</dt><dd className="mt-1 font-semibold text-down">{money(row.stop_loss)}</dd></div>
               <div><dt className="text-xs text-muted">الصعود</dt><dd className="mt-1 font-semibold text-up">{percent(row.upside_pct)}</dd></div>
+              <div><dt className="text-xs text-muted">المخاطرة</dt><dd className="mt-1 font-semibold text-down">{percent(row.risk_pct)}</dd></div>
+              <div><dt className="text-xs text-muted">العائد/المخاطرة</dt><dd className="mt-1 font-semibold">{money(row.reward_risk)} : 1</dd></div>
               <div><dt className="text-xs text-muted">الاحتمال</dt><dd className="mt-1 font-semibold">{row.probability === null ? "—" : percent(row.probability * 100)}</dd></div>
               <div><dt className="text-xs text-muted">القوة</dt><dd className="mt-1 font-semibold">{money(row.score)}</dd></div>
             </dl>
-            <QuantSummary metrics={row} />
           </li>
         ))}
       </ul>
@@ -270,7 +365,11 @@ function LeadersTable({ rows }: { rows: LiquidityLeader[] }) {
 }
 
 export default async function Page() {
-  const [dashboard, insights] = await Promise.all([getDashboardDataOnce(), getInsights()]);
+  const [dashboard, insights, performance] = await Promise.all([
+    getDashboardDataOnce(),
+    getInsights(),
+    getPerformance(),
+  ]);
   const tracking = await getTrackingOnce();
   const trackBySymbol = new Map<string, Tracked>((tracking.ok ? tracking.summary.items : []).map((item) => [item.symbol, item]));
   const {
@@ -285,6 +384,8 @@ export default async function Page() {
   } = dashboard;
   const forecastSessions = recommendations[0]?.horizon_days ?? HOLDING_SESSIONS;
   const forecastClose = forecastSessions === 1 ? "إغلاق الجلسة التالية" : `إغلاق الجلسة رقم ${forecastSessions} بعد التوصية`;
+  const buyCount = recommendations.filter((row) => row.signal.includes("شراء")).length;
+  const winRate = performance.ok ? performance.stats.winRate : null;
   const quoteBySymbol = new Map(liveQuotes.map((quote) => [quote.symbol, quote]));
   const delayMinutes = marketRefresh?.delay_seconds === null || marketRefresh?.delay_seconds === undefined
     ? null
@@ -307,7 +408,7 @@ export default async function Page() {
               <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
             </p>
             <p className="mt-1 text-xs text-muted">
-              آخر تشغيل ناجح: {formatCairoDateTime(lastRunAt)} · الجلسة المتوقعة: {expectedSession ?? "—"}
+              آخر تشغيل ناجح: {formatCairoDateTime(lastRunAt)} · آخر جلسة مكتملة: {expectedSession ?? "—"}
             </p>
           </div>
           <span
@@ -408,21 +509,33 @@ export default async function Page() {
           </div>
           <div className="card p-6">
             <p className="text-sm text-muted">متوسط الصعود المتوقع</p>
-            <h3 className="my-3 text-3xl font-bold text-brand">{percent(stats.avgUpside)}</h3>
-            <p className="text-xs text-muted">لأفضل 10 فرص</p>
+            <h3 className="my-3 text-3xl font-bold text-brand">{stats.avgUpside === null ? "—" : percent(stats.avgUpside)}</h3>
+            <p className="text-xs text-muted">المسافة من الدخول إلى الهدف، وليست عائداً محققاً</p>
           </div>
           <div className="card p-6">
             <p className="text-sm text-muted">نسبة نجاح التوصيات</p>
-            <h3 className="my-3 text-3xl font-bold text-brand">{stats.winRate === null ? "—" : percent(stats.winRate)}</h3>
-            <p className="text-xs text-muted">بعد اكتمال فترة الاحتفاظ</p>
+            <h3 className="my-3 text-3xl font-bold text-brand">{winRate === null ? "—" : percent(winRate)}</h3>
+            <p className="text-xs text-muted">من الصفقات المقيّمة بعد إزالة التكرار</p>
           </div>
           <TargetCard result={tracking} />
         </div>
 
+        <PerformancePanel result={performance} />
+
+        {!isEmpty && buyCount === 0 && (
+          <div className="mb-6 rounded-xl border border-warn/30 bg-warn-soft p-4 text-sm leading-7 text-warn" role="status">
+            <p className="font-bold">لا توجد إشارة شراء اليوم.</p>
+            <p className="mt-1">
+              كل التوصيات الحالية «مراقبة» أو «تجنّب». لا ننصح بدخول صفقة جديدة بناءً على هذه القائمة؛
+              راقب الأسهم أو انتظر إشارة شراء واضحة.
+            </p>
+          </div>
+        )}
+
         <section className="card mb-6 overflow-hidden" aria-labelledby="top-picks-title">
           <SectionHead
             title="أهم 10 أسهم مرشحة للصعود"
-            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. الاحتمال هو فرصة إغلاق السهم أعلى من سعره المرجعي بنسبة ${forecastSessions === 1 ? "١٪" : "٢٪"} على الأقل عند ${forecastClose}.`}
+            note={`ترتيب الأسهم حسب قوة الفرصة المتوقعة في آخر تحليل. الاحتمال تقدير النموذج لفرصة إغلاق السهم أعلى من سعره المرجعي بنسبة ${forecastSessions === 1 ? "١٪" : "٢٪"} عند ${forecastClose}، وليس احتمال الوصول إلى الهدف. الصعود والمخاطرة مسافتان من الدخول، وليسا عائداً محققاً.`}
             badge={`أفق التوقع: ${forecastClose}`}
           />
           {isEmpty ? (
