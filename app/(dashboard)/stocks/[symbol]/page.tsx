@@ -2,7 +2,6 @@ import { QuantSummary } from "@/app/quant-summary";
 import { getDashboardDataOnce } from "@/lib/notices";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AutoRefresh } from "@/app/auto-refresh";
 import { getStockChartData } from "@/lib/market-data";
 import { MonthlyChart } from "./monthly-chart";
 
@@ -24,7 +23,6 @@ export default async function StockPage({
 
   return (
     <main dir="rtl" className="min-h-screen px-5 py-10 sm:px-8">
-      <AutoRefresh />
       <div className="mx-auto max-w-6xl">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <Link href="/market" className="text-sm font-semibold text-brand hover:underline">← العودة لآخر تحديث السوق</Link>

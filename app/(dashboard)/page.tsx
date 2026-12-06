@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { AutoRefresh } from "@/app/auto-refresh";
 import { getInsights } from "@/lib/insights";
 import { getDashboardDataOnce, getTrackingOnce } from "@/lib/notices";
 import { getPerformance } from "@/lib/performance-data";
@@ -396,7 +395,6 @@ export default async function Page() {
 
   return (
     <main dir="rtl" className="min-h-screen">
-      <AutoRefresh intervalMs={5 * 60_000} />
       <section className="mx-auto max-w-7xl px-5 py-10 sm:px-8">
         <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -405,7 +403,6 @@ export default async function Page() {
               أفضل الفرص المتوقعة عند {forecastClose} · تاريخ السوق: {marketDate ?? "—"}
               <span className="mt-1 block text-xs text-muted">مواعيد تحليل أفضل ١٠ بتوقيت القاهرة في أيام التداول: ١٠:٤٥ صباحًا، ١٢:١٥ ظهرًا، ١:٤٥ ظهرًا، و٤:١٥ عصرًا بعد الإغلاق. يظهر الترتيب عند اكتمال التحليل وتوافر بيانات الجلسة.</span>
               <a className="text-xs underline" href="https://beta.egx.com.eg/ar/market/market-watch" target="_blank" rel="noreferrer">مراجعة الأسعار على شاشة البورصة المصرية</a>
-              <span className="mt-1 block text-xs text-muted">الصفحة تتحدّث تلقائيًا كل ٥ دقايق وهي مفتوحة أمامك.</span>
             </p>
             <p className="mt-1 text-xs text-muted">
               آخر تشغيل ناجح: {formatCairoDateTime(lastRunAt)} · آخر جلسة مكتملة: {expectedSession ?? "—"}

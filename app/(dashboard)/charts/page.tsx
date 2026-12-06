@@ -1,4 +1,3 @@
-import { AutoRefresh } from "@/app/auto-refresh";
 import { getLatestMarket } from "@/lib/market-data";
 import { StockPicker } from "./stock-picker";
 
@@ -9,7 +8,6 @@ export default async function ChartsPage() {
 
   return (
     <main dir="rtl" className="min-h-screen px-5 py-10 sm:px-8">
-      <AutoRefresh />
       <div className="mx-auto max-w-5xl">
         <header className="mb-8">
           <h1 className="text-3xl font-bold">الرسوم الشهرية للأسهم</h1>
