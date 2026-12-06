@@ -1,4 +1,5 @@
 import { Suspense, type ReactNode } from "react";
+import { connection } from "next/server";
 import { SiteHeader } from "@/app/site-header";
 import { requireUser } from "@/lib/auth";
 import { getDataNotices, getNotices } from "@/lib/notices";
@@ -12,6 +13,7 @@ async function HeaderWithNotices({ displayName, canReview }: { displayName: stri
 }
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  await connection();
   const user = await requireUser();
   return (
     <>
