@@ -1,18 +1,34 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#14304f"/>
       <stop offset="1" stop-color="#0a1626"/>
     </linearGradient>
+    <linearGradient id="gold-small" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d2a456"/>
+      <stop offset="1" stop-color="#9c6a28"/>
+    </linearGradient>
+    <linearGradient id="gold-mid" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efc064"/>
+      <stop offset="1" stop-color="#b8832a"/>
+    </linearGradient>
+    <linearGradient id="gold-big" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffd77e"/>
+      <stop offset="1" stop-color="#d99a28"/>
+    </linearGradient>
+    <linearGradient id="arrow" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0" stop-color="#34d399"/>
+      <stop offset="1" stop-color="#6ee7b7"/>
+    </linearGradient>
   </defs>
-  <rect width="48" height="48" rx="12" fill="url(#bg)"/>
+  <rect width="48" height="48" rx="12" fill="url(#tile)"/>
   <rect x="0.75" y="0.75" width="46.5" height="46.5" rx="11.25" fill="none" stroke="#2c4766"/>
-  <g stroke-linecap="round">
-    <path d="M14 22v14" stroke="#4da3ff" stroke-width="2"/>
-    <rect x="11" y="26" width="6" height="8" rx="1.5" fill="#4da3ff"/>
-    <path d="M24 12v22" stroke="#34d399" stroke-width="2"/>
-    <rect x="21" y="16" width="6" height="12" rx="1.5" fill="#34d399"/>
-    <path d="M34 8v18" stroke="#f3b83a" stroke-width="2"/>
-    <rect x="31" y="11" width="6" height="10" rx="1.5" fill="#f3b83a"/>
+  <g stroke="#0a1626" stroke-width="0.7" stroke-linejoin="round">
+    <path d="M36 14.5 L26 40.5 L46 40.5 Z" fill="url(#gold-big)"/>
+    <path d="M23.5 21 L14.5 40.5 L32.5 40.5 Z" fill="url(#gold-mid)"/>
+    <path d="M12 27 L4 40.5 L20 40.5 Z" fill="url(#gold-small)"/>
   </g>
+  <path d="M4.4 39.8 L12 26.6 L17.3 35.2 L23.2 20.4 L29.2 32.6 L35.7 14 C 38.2 11.6, 39.9 9.3, 41 6.8" fill="none" stroke="#0a1626" stroke-width="3.6" opacity="0.45" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M4.4 39.8 L12 26.6 L17.3 35.2 L23.2 20.4 L29.2 32.6 L35.7 14 C 38.2 11.6, 39.9 9.3, 41 6.8" fill="none" stroke="url(#arrow)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41.6 5.43 L41.41 10.59 L37.93 9.06 Z" fill="#5eead4" stroke="#5eead4" stroke-width="0.5" stroke-linejoin="round"/>
 </svg>
