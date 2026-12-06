@@ -289,7 +289,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
                 repo.upsert("price_bars", rows, "symbol,trade_date,source")
 
         quant = size_recommendations(top, feature_frames, config.horizon_days, as_of)
-        repo.insert(
+        repo.upsert(
             "recommendations",
             [
                 {
@@ -313,6 +313,7 @@ def _run(config: Config, repo: SupabaseRepository) -> int:
                 }
                 for plan, symbol in top
             ],
+            "as_of,symbol",
         )
 
         evaluated = evaluate_outcomes(repo, config)
