@@ -63,6 +63,9 @@ export default async function HistoryPage({ searchParams }: {
   const duplicates = rows.length - uniqueRows.length;
   const evaluated = uniqueRows.filter((row) => outcome(row) !== "open").length;
   const won = uniqueRows.filter((row) => outcome(row) === "win").length;
+  const lost = uniqueRows.filter((row) => outcome(row) === "loss").length;
+  const decided = won + lost;
+  const winRatePercent = decided > 0 ? (won / decided) * 100 : null;
   const pages = Math.max(1, Math.ceil(uniqueRows.length / 50));
   const requested = Number(input("page") ?? 1);
   const page = Number.isSafeInteger(requested) ? Math.max(1, Math.min(pages, requested)) : 1;
@@ -83,7 +86,7 @@ export default async function HistoryPage({ searchParams }: {
       {unavailable || invalid ? <p role="alert" className="card p-4">{invalid ? "أدخل رمز سهم أو شهرًا صالحًا." : "تعذّر تحميل تاريخ التوصيات. حاول مرة أخرى."}</p> : <>
         <section aria-label="ملخص النتائج" className="grid gap-3 sm:grid-cols-3">
           {[["تم تقييمها", number.format(evaluated)], ["بانتظار التقييم", number.format(uniqueRows.length - evaluated)],
-            ["نسبة النجاح من التوصيات المقيّمة", evaluated ? percent.format(won / evaluated) : "—"]].map(([label, value]) => (
+            ["نسبة النجاح من التوصيات المقيّمة", winRatePercent === null ? "—" : percent.format(winRatePercent)]].map(([label, value]) => (
             <div key={label} className="card p-4"><p className="text-sm text-muted">{label}</p><p className="mt-2 text-xl font-bold">{value}</p></div>
           ))}
         </section>
